@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GLM5.3Flash - DSA TopK 研究报告</title>
+<meta name="description" content="以真实请求与 CycleSim 证据分析 ZeusV3 上的 DSA Top512，详解阈值搜索、四 VP 计数、位图收集、规模变化和性能瓶颈。">
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#22303b;--muted:#546771;--line:#d8dfdf;--paper:#fff;--wash:#f0f5f3;--teal:#16766c;--navy:#365976;--ochre:#a0642e}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#fafbf9;color:var(--ink);font:16px/1.95 "Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif}
+a{color:#086a61;text-underline-offset:4px}header{border-bottom:1px solid var(--line);background:#eef3f1}header>div,.layout{max-width:1440px;margin:auto;padding:40px 48px}header>div{padding-top:34px;padding-bottom:36px}header p{max-width:940px;margin:15px 0 0;font-size:18px;color:var(--muted)}
+h1{font-size:46px;line-height:1.35;margin:18px 0 6px;letter-spacing:-.03em}h1 span{display:block;font-size:25px;letter-spacing:0;font-weight:500;margin-top:8px}
+.meta{font-size:13px;color:var(--muted);letter-spacing:.04em}.layout{display:grid;grid-template-columns:210px minmax(0,1fr);gap:48px;align-items:start}
+nav{position:sticky;top:24px;padding-right:18px;border-right:1px solid var(--line)}nav a{display:block;text-decoration:none;font-size:14px;padding:7px 0;line-height:1.55}nav a:hover,nav a.active{color:var(--ink);text-decoration:underline}nav .sub{font-size:13px;padding-left:15px;color:var(--muted)}
+main{min-width:0}section{margin-bottom:60px;scroll-margin-top:24px}h2{font-size:28px;line-height:1.5;margin:0 0 19px;padding-bottom:12px;border-bottom:1px solid var(--line)}h3{font-size:20px;line-height:1.6;margin:28px 0 10px;scroll-margin-top:24px}p{margin:12px 0 18px}strong{font-weight:650}
+.abstract{border-left:4px solid var(--teal);background:var(--wash);padding:22px 26px;margin-bottom:42px}.abstract h2{font-size:22px;border:0;padding:0;margin:0 0 10px}.abstract p:last-child{margin-bottom:0}
+figure{margin:24px 0;padding:23px;background:var(--paper);border:1px solid var(--line);border-radius:5px}figcaption,caption{font-size:13px;line-height:1.8;color:var(--muted);text-align:left;margin-top:14px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;line-height:1.8;margin:18px 0}th,td{padding:10px 11px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{background:#eaf0ed;font-weight:650}tr.active{background:#e0efe8}.tablewrap{overflow-x:auto}
+code,pre,.formula,.numbers{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}code{font-size:.92em;overflow-wrap:anywhere}pre{font-size:14px;line-height:1.85;background:#203640;color:#f1f6f5;padding:22px;overflow-x:auto}pre code{overflow-wrap:normal}.formula{padding:17px 20px;background:var(--wash);font-size:16px}.numbers{font-size:16px;font-weight:600;line-height:1.8}
+.flow{display:flex;align-items:stretch;gap:12px}.flow>div{flex:1;padding:14px;background:var(--wash);border-top:3px solid var(--teal);min-width:0}.flow b,.flow span{display:block}.flow b{font-size:16px}.flow span{font-size:14px;color:var(--muted);line-height:1.8;margin-top:7px}.flow i{align-self:center;font-style:normal;color:var(--teal)}.loop{margin-top:14px;border-top:1px dashed #8ca69c;text-align:center;color:#416358;font-size:14px;padding-top:10px}
+.cpgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.cpgrid>div{background:var(--wash);padding:14px;text-align:center}.cpgrid b{display:block}.cpgrid span{font-size:13px;display:block;color:var(--muted)}
+.note{padding:16px 20px;border-left:3px solid var(--teal);background:var(--wash);margin:20px 0}.note p{margin:0}
+svg{width:100%;height:auto;display:block}.small{font-size:13px;color:var(--muted)}.key{display:inline-block;width:.85em;height:.85em;margin:0 5px 0 12px}.key:first-child{margin-left:0}.a{background:var(--navy)}.b{background:var(--teal)}.c{background:var(--ochre)}
+.controls{display:flex;align-items:center;gap:14px;margin-bottom:15px;font-size:14px}input[type=range]{accent-color:var(--teal);flex:1;max-width:540px}input:focus-visible,button:focus-visible{outline:3px solid var(--ochre)}output{font-variant-numeric:tabular-nums;min-width:65px}
+.countbar{display:grid;grid-template-columns:24px 1fr 40px;gap:10px;align-items:center;font-size:12px;line-height:21px;padding:2px 5px}.countbar.selected{background:#e0efe8}.counttrack{height:13px;position:relative;background:#f0f3f2}.counttrack i{display:block;background:var(--navy);height:100%}.counttrack .target{position:absolute;left:64%;top:-2px;height:17px;border-left:2px solid var(--ochre)}.countbar strong{font-size:12px}.roundcharts{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,.68fr);gap:25px;align-items:center}.roundreading{font-size:15px;line-height:1.9}.roundreading .numbers{display:block;font-size:23px;color:var(--teal)}
+.bits{display:grid;grid-template-columns:repeat(32,1fr);gap:2px;margin:15px 0}.bit{font:12px/30px ui-monospace,monospace;text-align:center;background:#edf1ef}.hit{background:var(--teal);color:white}
+.barrow{display:grid;grid-template-columns:95px 1fr 65px;gap:12px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums;margin:15px 0}.segments{height:28px;display:flex;background:#edf1ef}.seg{height:100%}
+.timeline{display:grid;grid-template-columns:2410fr 12516fr 15532fr;height:34px}.timeline>div{min-width:0}.timeline-labels{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-top:12px;font-size:13px}.timeline-labels b{display:block;font-size:16px}.source{overflow-wrap:anywhere}details{margin:20px 0}summary{cursor:pointer;color:var(--teal);font-weight:600}ol{padding-left:23px}li{margin-bottom:9px}.report-end{padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+@media print{body{font-size:11pt;background:white}header>div,.layout{padding:0}.layout{display:block}nav,.controls{display:none}section{margin-bottom:25px}figure,tr{break-inside:avoid}h1{font-size:28pt}header{background:white}pre{white-space:pre-wrap}}
+</style>
+</head>
+<body>
+<header><div>
+<a href="../../../index.html">技术笔记首页</a>
+<h1>DSA TopK 研究报告<span>ZeusV3 上的精确 Top512 算法、执行过程与性能分析</span></h1>
+<p>从分数进入核内，到 512 个入选 ID 完成写回，沿一个真实请求分析算法如何收敛、硬件如何分工，以及时间究竟花在哪里。</p>
+<p class="meta">GLM5.3Flash　·　2026-11-22　·　冻结实现与 CycleSim 实测</p>
+</div></header>
+<div class="layout">
+<nav aria-label="章节目录">
+<a href="#abstract">摘要</a>
+<a href="#task">1　研究问题与正确性要求</a>
+<a href="#architecture">2　硬件约束与算法选择</a>
+<a href="#method">3　实现的整体流程</a>
+<a href="#threshold">4　阈值搜索的执行过程</a>
+<a href="#count" class="sub">四 VP 计数与指令时间线</a>
+<a href="#collect">5　从成员标记到紧凑输出</a>
+<a href="#paths">6　输入规模变化后的策略</a>
+<a href="#cycles">7　CycleSim 测量与瓶颈</a>
+<a href="#replay" class="sub">独立 TopK 回放验证</a>
+<a href="#next">8　后续优化的实验设计</a>
+<a href="#proof">附录　源码与实验身份</a>
+</nav>
+<main>
+<section id="abstract" class="abstract">
+<h2>摘要</h2>
+<p>本文研究 GLM5.3Flash DSA 在 ZeusV3 上的精确 Top512 实现。它利用“输出只需集合正确”的要求，先反复比较分数与阈值，用过线元素的数量定位选择边界，再把入选位置及其 KV slot 压紧写出。<strong>向量比较与计数决定成员，标量搜索推进边界，收集器完成输出。</strong> 这三个部分共同决定最终耗时。</p>
+<p>64K 上下文的实测请求在 16,384 个 FP32 分数上搜索 12 轮，得到全局 512 个成员。P2 选择窗口共 <strong>30,458 拍</strong>，其中阈值循环为 12,516 拍，生成成员标记、收集与写回为 15,532 拍，占 51.0%。因此，减少搜索轮数与降低收集开销都值得单独评估。</p>
+<p>报告先建立 TopK 的语义与硬件约束，再以这个请求贯穿解释完整流程，随后分析 100K 的分桶收集和 200K 的两级选择。测量来自冻结的融合 trace，并用同一份 64K 分数完成独立 TopK 回放，核对全部 512 个 ID。</p>
+</section>
+
+<section id="task">
+<h2>1　研究问题与正确性要求</h2>
+<p>DSA 的 Indexer 为历史池化组计算分数。每个解码 token 需要从这些组中选择相关性最高的 512 个，供后续稀疏访问使用。在本文的配置中，四个历史 token 组成一个池化组，因此 65,536 个历史 token 对应 16,384 个待选分数。本文从这些分数开始研究，到入选 ID 和对应 KV slot 写回结束。</p>
+<p>设分数为 <i>xᵢ</i>，从 0 开始的全局组号为 <i>gᵢ</i>。选择遵循确定的顺序，分数更高者优先，同分时全局 ID 更小者优先。输出中的排列可以改变，但成员必须与此规则得到的前 512 项完全一致。</p>
+<div class="formula">π = argsort(−xᵢ, gᵢ)　　S = {g<sub>π₀</sub>, …, g<sub>π₅₁₁</sub>}</div>
+<p>一个小例子能说明同分规则。分数 <code>[9, 7, 7, 7, 4]</code> 选三项，应得到 ID 集合 <code>{0, 1, 2}</code>。如果分数 7 恰好跨过选择边界，算法还需要在三个同分项中按 ID 补齐名额。</p>
+<p>本实现还要输出每个中选组对应的 <strong>slot</strong>，即 KV 数据的物理存储位置。全局 ID 描述“选中了谁”，slot 描述“去哪里取数据”。后续章节会同时跟踪这两项，这也解释了为什么边界确定之后仍有显著开销。</p>
+<table><thead><tr><th>术语</th><th>本文含义</th></tr></thead><tbody>
+<tr><td>L、N、K</td><td>L 为历史 token 数，N 为当前阶段参与选择的分数数目，K = 512。经过本地预选后，P2 的 N 可以小于 L / 4。</td></tr>
+<tr><td>CP / rank</td><td>CP 是上下文并行。本文采用 CP4，历史池化组分布在四个设备 rank 上。</td></tr>
+<tr><td>P1 / P2</td><td>P1 产生 Indexer 分数，并可做本地预选。P2 接收交换后的数据，完成全局选择。</td></tr>
+<tr><td>FP32 分数</td><td>分数产生与比较均按 FP32。通信中的 BF16 view 保留原始字节，P2 加载后按 FP32 解释。</td></tr>
+</tbody></table>
+</section>
+
+<section id="architecture">
+<h2>2　硬件约束与算法选择</h2>
+<h3>2.1　原生 Top16 怎样工作</h3>
+<p>ZeusV3 的 VP 是向量计算单元。原生 TopK 每一步在输入行中找出一个尚未选中的最大值，保存它的值与下标，并在内部记录已选位置。一个 VP 的名次槽能容纳 16 项，因此一个完整 Top16 包由 16 个选择步骤组成。这里的 16 限定保存的名次数目，输入行可以包含成百上千个分数。</p>
+<figure>
+<div class="flow"><div><b>第 0 步</b><span>扫描输入行，选第一名，保存到槽 0。</span></div><i>→</i><div><b>第 1…14 步</b><span>每步排除已选位置，再产生一个名次。</span></div><i>→</i><div><b>第 15 步</b><span>写入槽 15，将本包结果提供给后续使用。</span></div></div>
+<figcaption>图 1　原生 Top16 的逻辑过程。多个步骤的执行时长还受流水、依赖和输出配置影响，应从实际 trace 计时。</figcaption>
+</figure>
+<p>相关配置中，<code>TKV</code> 指定本步的名次槽，<code>TKVO</code> 控制已积累结果的 L2 输出，<code>MSKRC</code> 控制内部 mask 清理。若直接把这条路线扩展到 Top512，需要组织 32 组 Top16，并在组间保存结果、排除已选位置和准备下一组。组内会产生 512 个选择步骤，额外还要承担组间处理成本。逐步汇编可以参阅已有的 TopK 指令说明。<a href="../../compiler/2026-11-16-stream-topk-gather.html">原生 TopK 指令分析</a></p>
+<h3>2.2　阈值计数适合解决什么</h3>
+<p>DSA 的输出只要求成员集合正确，这使算法可以直接寻找一条分数边界。对某个阈值 <i>t</i>，令 <code>C(t)</code> 为分数大于等于它的元素个数。门槛越高，过线元素越少，因此计数随阈值单调下降。</p>
+<div class="formula">C(t) = Σᵢ [xᵢ ≥ t]　　C(t) = 512 ⇒ S = {gᵢ | xᵢ ≥ t}</div>
+<p>如果一次比较恰好有 512 项过线，集合已经确定。若门槛跨越同分元素导致计数跳过 512，再对边界同分项按 ID 选择。每轮扫描只产生计数，可以让向量单元同时处理大片分数。</p>
+<p>设收敛需要 R 轮，搜索会进行约 <code>R × N</code> 次逻辑分数比较，随后再生成最终成员标记并收集。R 取决于分数分布、试点策略和同分情况。64K 的这一行实测 R = 12，给出了后文逐轮分析的样本。</p>
+<h3>2.3　VP 与 CT 的职责</h3>
+<table><thead><tr><th>执行角色</th><th>在此算法中做什么</th><th>下一阶段依赖什么</th></tr></thead><tbody>
+<tr><td>四个 VP</td><td>分片计算比较标记、逐行求和，再归约成全局计数。收集前还会生成 mask 或打包位图。</td><td>当前阈值和已搬入核内的分数。</td></tr>
+<tr><td>CT</td><td>读取计数、更新搜索区间、准备下一轮。通用收集时逐个解释位图并填充输出。</td><td>归约结果，或已经就绪的位图与 slot 数据。</td></tr>
+<tr><td>LD / ST</td><td>把分数等数据搬入核内 L2，将选出的 ID、slot 和计数写回。</td><td>输入可读、输出计算完成及对应同步条件。</td></tr>
+</tbody></table>
+<p>搜索循环中，下一轮阈值依赖本轮最终计数，因此各轮之间有真实的串行依赖。四 VP 的并行发生在一轮内部。执行时间应沿同一时间轴观察，重叠的四条 VP 区间只经过一次。</p>
+</section>
+
+<section id="method">
+<h2>3　实现的整体流程</h2>
+<p>以 64K 上下文的请求 0 为例，四个 CP 各拥有 4,096 个有效分数。分数交换完成后，每个 rank 都能读到 16,384 个分数，并独立求出相同的全局边界。随后，各 rank 只把属于自己的赢家写出。</p>
+<figure>
+<div class="flow"><div><b>建立搜索区间</b><span>加载分数，检查正分域条件，求最大分数。</span></div><i>→</i><div><b>搜索全局边界</b><span>CT 提出阈值，四 VP 扫描计数，重复直到成员可确定。</span></div><i>→</i><div><b>收集本卡结果</b><span>生成本地 mask，按命中位置写出 ID、slot 和有效计数。</span></div></div>
+<div class="loop">搜索循环　CT 给出 t → VP 计算 C(t) → CT 更新区间 → 下一轮</div>
+<figcaption>图 2　64K 主路径的数据处理过程。分数交换在此选择窗口之前完成，搜索轮次使用核内数据。</figcaption>
+</figure>
+<p>CP 的本地位置 <code>j</code> 对应全局 ID <code>g = 4j + cp</code>。例如 CP3 的第 37 项对应全局 ID 151。核内分数按 CP-major 顺序排布，最前面是 CP0 的 4,096 项，再依次是 CP1、CP2、CP3。搜索覆盖整行，收集阶段依据 CP 编号回到本地位置。</p>
+<figure><div class="cpgrid"><div><b>CP0</b><span>4,096 项输入</span><strong>128 项中选</strong></div><div><b>CP1</b><span>4,096 项输入</span><strong>126 项中选</strong></div><div><b>CP2</b><span>4,096 项输入</span><strong>115 项中选</strong></div><div><b>CP3</b><span>4,096 项输入</span><strong>143 项中选</strong></div></div><figcaption>图 3　同一请求的全局集合分布。四卡中选数量合计 512，单卡输出量由分数决定。</figcaption></figure>
+<p>后面沿 rank3 的 core0 跟踪这一请求。它能说明算法的两个不同工作量，搜索时读完整的 16,384 项，最终收集时处理本卡的 4,096 个位置并写出 143 对结果。</p>
+</section>
+
+<section id="threshold">
+<h2>4　阈值搜索的执行过程</h2>
+<h3>4.1　建立一个包含目标的区间</h3>
+<p>首先要知道第 512 大分数可能落在哪里。此请求仅在 CP0 的分数段内就有 984 个非负项，已经足以证明全局第 512 大至少为 0。因此它可以进入正分域搜索，取 0 为下界。全行最大分数为 <code>1.298298594 × 10⁻⁴</code>，取它的下一个可表示 FP32 值为上界，保证上界没有元素过线。非负检查不满足时，源码会进入支持有符号分数的选择路径。</p>
+<p>搜索维护两个边界，下界处过线数量足够，上界处过线数量不足。每提出一个内部试点，就通过全量计数决定该替换哪一端。边界正确性由真实计数保持，试点选得好可以减少轮数。</p>
+<h3>4.2　怎样提出下一轮阈值</h3>
+<p>这一请求的前 3 轮取分数区间的数值中点。第 4 至第 10 轮利用两端计数估计新试点，优先靠近 512 所处的位置。源码对计数插值加了曲线修正，并把插值比例限制在 <code>[1/32, 31/32]</code>，避免反复贴着区间端点。若用 <code>cₗ</code>、<code>cₕ</code> 表示两端计数，其比例的实数表达式如下，实际实现以 FP32 和近似倒数计算。</p>
+<div class="formula">f ≈ clamp((cₗ − K)/(cₗ − cₕ) × (cₗ + cₕ)/(cₗ + K), 1/32, 31/32)<br>t = l + (h − l) × f</div>
+<p>第 11 轮起，对正 FP32 的位模式做整数二分。正有限浮点值的位模式顺序与数值顺序一致，这可以逐步收窄到相邻的可表示值。每次试点还会被限制在严格的区间内部，使搜索持续推进。</p>
+<h3 id="count">4.3　一次计数怎样分配给四个 VP</h3>
+<p>第一轮阈值是 <code>6.4914937 × 10⁻⁵</code>。输入在核内按 <code>[512 行, 32 列]</code> 处理，每个 VP 负责 128 行，即 4,096 个分数。每行先得到一个过线数，再由 VP0 对全部 512 个行计数归约，CT 最终读到一个整数。</p>
+<figure><div class="flow"><div><b>VP0</b><span>行 0…127<br>分段合计 36</span></div><div><b>VP1</b><span>行 128…255<br>分段合计 35</span></div><div><b>VP2</b><span>行 256…383<br>分段合计 46</span></div><div><b>VP3</b><span>行 384…511<br>分段合计 44</span></div></div>
+<p class="numbers">512 个行计数 → VP0 全量求和 → C(t) = 161 → CT</p>
+<figcaption>图 4　分片计数的逻辑关系。36、35、46、44 由保存分数复算，实际归约的输入为各行计数。</figcaption></figure>
+<p>以 VP0 的第 1 行为例，它覆盖核内位置 32…63。位置 47 的分数为 <code>7.774296 × 10⁻⁵</code>，位置 56 为 <code>6.900905 × 10⁻⁵</code>，其余 30 项均低于当前阈值。这一行给归约器的结果就是 2。</p>
+<p>在本请求实际执行的分支中，比较被实现为两批向量算术。记 <code>t⁻</code> 为 t 的前一个可表示 FP32 值，先减去 t⁻、缩放并做 ReLU，再截断和缩放成 0/1，并完成逐行求和。</p>
+<pre><code>a = ReLU((x − t⁻) × 2⁷⁵)
+b = min(a, 2⁻⁷⁵) × 2⁷⁵
+rows[r] = sum(b[r, 0…31])
+C = sum(rows[0…511])</code></pre>
+<p>减去 t 的前驱能让 <code>x = t</code> 的元素被计入。对这份捕获的 FP32 数据，两批算术生成的标记与 <code>x ≥ t</code> 一致。源码另有 PWLF 和有符号处理分支，本文的指令与时间线对应这里实际命中的两批算术路径。</p>
+<figure><svg viewBox="0 0 900 206" role="img" aria-label="第一轮各 VP 的实际活动时间"><g font-family="monospace" font-size="14" fill="#344b54"><path stroke="#d9e1df" d="M62 30v151"/><text x="62" y="20" text-anchor="middle">6332</text><path stroke="#d9e1df" d="M269.77 30v151"/><text x="269.77" y="20" text-anchor="middle">6595</text><path stroke="#d9e1df" d="M530.47 30v151"/><text x="530.47" y="20" text-anchor="middle">6925</text><path stroke="#d9e1df" d="M658.45 30v151"/><text x="658.45" y="20" text-anchor="middle">7087</text><path stroke="#d9e1df" d="M840.1500000000001 30v151"/><text x="840.1500000000001" y="20" text-anchor="middle">7317</text><text x="4" y="58">VP0</text><rect x="62" y="45" width="156.42000000000002" height="17" rx="2" fill="#355675"><title>VP0 · 6332–6530</title></rect><rect x="301.37" y="45" width="177.75" height="17" rx="2" fill="#0e716d"><title>VP0 · 6635–6860</title></rect><rect x="562.86" y="45" width="95.59" height="17" rx="2" fill="#a36128"><title>VP0 · 6966–7087</title></rect><text x="4" y="91">VP1</text><rect x="80.17" y="78" width="156.42000000000002" height="17" rx="2" fill="#355675"><title>VP1 · 6355–6553</title></rect><rect x="319.54" y="78" width="177.75" height="17" rx="2" fill="#0e716d"><title>VP1 · 6658–6883</title></rect><text x="4" y="124">VP2</text><rect x="98.34" y="111" width="153.26000000000002" height="17" rx="2" fill="#355675"><title>VP2 · 6378–6572</title></rect><rect x="337.71000000000004" y="111" width="174.59" height="17" rx="2" fill="#0e716d"><title>VP2 · 6681–6902</title></rect><text x="4" y="157">VP3</text><rect x="116.51" y="144" width="153.26000000000002" height="17" rx="2" fill="#355675"><title>VP3 · 6401–6595</title></rect><rect x="355.88" y="144" width="174.59" height="17" rx="2" fill="#0e716d"><title>VP3 · 6704–6925</title></rect><path d="M658.45 175H840.1500000000001" stroke="#79583d" stroke-width="2"/><text x="746.14" y="199" text-anchor="middle">轮间 230 拍</text></g></svg><div class="small"><i class="key a"></i>减法 / 缩放 / ReLU <i class="key b"></i>截断 / 逐行求和 <i class="key c"></i>全量求和</div><figcaption>图 5　横轴为融合 P2 trace 的绝对 cycle。第一批始于 6,332，第二批始于 6,635。VP0 于 7,087 完成全局归约，下一轮在 7,317 开始。轮间包含标量取数、边界更新、分支和下轮配置。</figcaption></figure>
+<p>第一批的四条 <code>VP_STSR</code> 起点相差 23 拍。第一条为 <code>0x4C5B0 VP_STSR CSS[4] BRx[31] BRa[29] RecvMails[LD]</code>，使用 BRa[29] 指向的输入，并等待 LD 完成邮件。随后 CT 更新描述符的起始行，让 VP1、VP2、VP3 分别处理另外三个片段。CSS 的变化选择相应 VP 配置，BRx 关联输出描述符。</p>
+<p>这轮从 6,332 到 7,087 经过 755 拍，四个 VP 的计算重叠。归约完成到下一轮开始还有 230 拍，用于标量取数、边界更新、分支和配置。图中的横条采用执行单元活动区间，指令实际发射还需要结合 CT 的指令流和同步信息判断。</p>
+<h3>4.4　完整的 12 轮如何收敛</h3>
+<p>第一轮只有 161 项过线，CT 降低上界。第二轮有 780 项，CT 抬高下界。第 4 轮已经数到 510，此后在 510、511、513 附近继续缩小区间，直到第 12 轮恰好命中 512。</p>
+<figure>
+<div class="controls"><label for="round">选择轮次</label><input id="round" type="range" min="1" max="12" value="1"><output id="roundno" for="round">1 / 12</output></div>
+<div class="roundcharts"><div><div class="countbar selected" data-round="1"><span>1</span><div class="counttrack"><i style="width:20.125%"></i><b class="target"></b></div><strong>161</strong></div><div class="countbar" data-round="2"><span>2</span><div class="counttrack"><i style="width:97.5%"></i><b class="target"></b></div><strong>780</strong></div><div class="countbar" data-round="3"><span>3</span><div class="counttrack"><i style="width:46.875%"></i><b class="target"></b></div><strong>375</strong></div><div class="countbar" data-round="4"><span>4</span><div class="counttrack"><i style="width:63.75%"></i><b class="target"></b></div><strong>510</strong></div><div class="countbar" data-round="5"><span>5</span><div class="counttrack"><i style="width:65.125%"></i><b class="target"></b></div><strong>521</strong></div><div class="countbar" data-round="6"><span>6</span><div class="counttrack"><i style="width:63.75%"></i><b class="target"></b></div><strong>510</strong></div><div class="countbar" data-round="7"><span>7</span><div class="counttrack"><i style="width:63.75%"></i><b class="target"></b></div><strong>510</strong></div><div class="countbar" data-round="8"><span>8</span><div class="counttrack"><i style="width:63.875%"></i><b class="target"></b></div><strong>511</strong></div><div class="countbar" data-round="9"><span>9</span><div class="counttrack"><i style="width:63.875%"></i><b class="target"></b></div><strong>511</strong></div><div class="countbar" data-round="10"><span>10</span><div class="counttrack"><i style="width:64.125%"></i><b class="target"></b></div><strong>513</strong></div><div class="countbar" data-round="11"><span>11</span><div class="counttrack"><i style="width:64.125%"></i><b class="target"></b></div><strong>513</strong></div><div class="countbar" data-round="12"><span>12</span><div class="counttrack"><i style="width:64%"></i><b class="target"></b></div><strong>512</strong></div></div><div class="roundreading"><p class="small">横条长度为过线数量，橙线为目标 512。</p><p id="roundinfo" aria-live="polite">36 + 35 + 46 + 44 = 161<br>过线太少，降低上界。</p><span id="thresholdvalue" class="numbers">t = 6.491494 × 10⁻⁵</span></div></div>
+<figcaption>图 6　滑动查看每一轮的阈值与分片计数。计数和阈值按源码在保存输入上复算，下面各轮首尾周期来自真实 trace。</figcaption>
+</figure>
+<div class="tablewrap"><table><thead><tr><th>轮次</th><th>试点来源</th><th>阈值 ×10⁻⁵</th><th>过线数</th><th>CT 决策</th><th>本轮首条 VP → 归约完成</th></tr></thead><tbody><tr id="r1" class="active"><td>1</td><td>数值中点</td><td>6.491494</td><td>161</td><td>降低上界</td><td>6,332–7,087</td></tr><tr id="r2"><td>2</td><td>数值中点</td><td>3.245747</td><td>780</td><td>抬高下界</td><td>7,317–8,068</td></tr><tr id="r3"><td>3</td><td>数值中点</td><td>4.868620</td><td>375</td><td>降低上界</td><td>8,298–9,049</td></tr><tr id="r4"><td>4</td><td>计数插值</td><td>4.204102</td><td>510</td><td>降低上界</td><td>9,418–10,169</td></tr><tr id="r5"><td>5</td><td>计数插值</td><td>4.174154</td><td>521</td><td>抬高下界</td><td>10,535–11,286</td></tr><tr id="r6"><td>6</td><td>计数插值</td><td>4.198554</td><td>510</td><td>降低上界</td><td>11,655–12,406</td></tr><tr id="r7"><td>7</td><td>计数插值</td><td>4.194033</td><td>510</td><td>降低上界</td><td>12,775–13,526</td></tr><tr id="r8"><td>8</td><td>计数插值</td><td>4.190350</td><td>511</td><td>降低上界</td><td>13,895–14,646</td></tr><tr id="r9"><td>9</td><td>计数插值</td><td>4.188703</td><td>511</td><td>降低上界</td><td>15,015–15,766</td></tr><tr id="r10"><td>10</td><td>计数插值</td><td>4.187223</td><td>513</td><td>抬高下界</td><td>16,135–16,886</td></tr><tr id="r11"><td>11</td><td>位模式二分</td><td>4.187963</td><td>513</td><td>抬高下界</td><td>17,116–17,867</td></tr><tr id="r12"><td>12</td><td>位模式二分</td><td>4.188333</td><td>512</td><td>成员已定</td><td>18,097–18,848</td></tr></tbody></table></div>
+<p>第 12 轮成功后，任意过线项都优于未过线项，全局成员已经确定。这个请求共做了 <code>12 × 16,384 = 196,608</code> 次逻辑分数比较。分数在循环前搬入核内，各轮从核内重读，随后还要生成用于输出的最终 mask。</p>
+<h3>4.5　边界有同分项时怎样保持精确</h3>
+<p>有些输入无法得到恰好 512 的计数，例如严格高于边界的有 510 项，等于边界的有 3 项。这时上下界最终会缩到相邻 FP32 值。算法保留严格高于边界的 510 项，再从边界同分项中选最小的两个 ID。</p>
+<p>源码为边界带内的元素构造 <code>2²⁴ − global_id</code> 键，在本文 ID 范围内可以精确表示整数，小 ID 对应大键。对这些键再次使用计数选择所需名额，最后合并两部分 mask。这个补齐步骤使输出遵循分数与 ID 的联合顺序。64K 样本在分数搜索阶段已命中 512，实测的 12 轮全部属于第一次搜索。</p>
+</section>
+
+<section id="collect">
+<h2>5　从成员标记到紧凑输出</h2>
+<p>找到全局边界以后，rank3 知道本卡 4,096 个位置中有 143 个赢家。输出接口需要连续存放这 143 对 ID 和 slot，以及有效计数。因此还需把稀疏的成员标记变成可遍历的位置，并取出每项载荷。</p>
+<h3>5.1　topk_collect 的输入与输出</h3>
+<p><code>topk_collect</code> 接收已经确定的成员信息和分组计数，找到相应位置并紧凑写出载荷。前面的阈值搜索决定哪些元素进入集合，collect 负责把这个集合落实为后续可使用的输出。原生 <code>topk</code> 则从分数中逐名次进行选择。这两个接口分别承担选择和收集的工作，也可以在特定路径中组合使用。</p>
+<figure><div class="flow"><div><b>成员 mask</b><span>4,096 个位置，143 项标记为 1。</span></div><i>→</i><div><b>打包位图</b><span>VP 计算位权并归约，CT 按 32 位字读取。</span></div><i>→</i><div><b>紧凑结果</b><span>CT 枚举置位位置，读取 slot，填充两路输出。</span></div></div><figcaption>图 7　64K 通用收集路径。稀疏标记转成连续输出后，VP 完成 ID 换算，ST 完成写回。</figcaption></figure>
+<h3>5.2　用一个位图字跟踪完整的数据流</h3>
+<p>VP 将 0/1 mask 乘以二进制位权并归约，形成打包字节。CT 一次读取四个字节，作为一个 32 位字处理。4,096 个位置对应 128 个字，每个置位比特代表一个命中位置。</p>
+<p>原回放的第 0 字为 0，第 1 字为 <code>0x00000020</code>。后者的 bit 5 为 1，于是本地位置为 <code>j = 32 × 1 + 5 = 37</code>。CP3 上全局 ID 为 <code>4 × 37 + 3 = 151</code>，查表得到 <code>slot[37] = 128756</code>。这一对数据必须在输出中保持对应。</p>
+<figure><div class="controls"><label for="word">查看位图字</label><input id="word" type="range" min="0" max="127" value="1"><output id="wordno" for="word">1 / 127</output></div>
+<p id="hexword" class="numbers">word[1] = 0x00000020</p><div id="bits" class="bits" aria-label="从 bit 0 到 bit 31"><span class="bit">0</span><span class="bit">1</span><span class="bit">2</span><span class="bit">3</span><span class="bit">4</span><span class="bit hit">5</span><span class="bit">6</span><span class="bit">7</span><span class="bit">8</span><span class="bit">9</span><span class="bit">10</span><span class="bit">11</span><span class="bit">12</span><span class="bit">13</span><span class="bit">14</span><span class="bit">15</span><span class="bit">16</span><span class="bit">17</span><span class="bit">18</span><span class="bit">19</span><span class="bit">20</span><span class="bit">21</span><span class="bit">22</span><span class="bit">23</span><span class="bit">24</span><span class="bit">25</span><span class="bit">26</span><span class="bit">27</span><span class="bit">28</span><span class="bit">29</span><span class="bit">30</span><span class="bit">31</span></div>
+<p id="decoded" aria-live="polite">bit 5 → 本地位置 37 → 全局 ID 151 · slot 128756</p>
+<figcaption>图 8　按原回放的 ID 与 slot 重建的本卡位图。每格由低位向高位排列，可检查全部 128 个字。</figcaption></figure>
+<p>CT 每次隔离一个最低置位比特，求它的位置，查 slot 并填充输出，然后清除这个比特，继续处理同一字中的其他命中。对应的逻辑可写成下面的形式。</p>
+<pre><code>while word != 0:
+    low_bit = word &amp; -word
+    bit = bit_index(low_bit)
+    j = 32 * word_index + bit
+    append_pair(j, slot[j])
+    word = word &amp; (word - 1)</code></pre>
+<p><code>word &amp; -word</code> 保留最低的一个 1。本实现利用浮点指数恢复该比特位置，<code>word &amp; (word − 1)</code> 将它清除。<code>append_pair</code> 表示 CT 向两个输出向量的当前 lane 写入本地位置与 slot，积累满一批后继续下一批。全局 ID 的换算由后处理 VP 完成。</p>
+<h3>5.3　为什么收集会成为显著成本</h3>
+<p>这个请求的 128 个字中有 89 个非空，单字最多 4 个命中。143 项需要 286 次输出 lane 写入，还要逐项进行地址计算、slot 读取和计数推进。输出按 32 项组织，先填满 4 批，再处理最后 15 项。</p>
+<p>位图让 CT 可以跳过空位置，实际命中的元素仍需要逐项输出。因此收集成本同时受扫描范围、非空字数量、命中数和载荷数量影响。最后还需做 ID 换算并执行 ST。后文以“末条计数 ST 完成”为终点，把这部分成本完整包含在 TopK 时间内。</p>
+</section>
+
+<section id="paths">
+<h2>6　输入规模变化后的策略</h2>
+<p>上述完整过程对应 64K 的全量搜索与位图收集。历史长度继续增加时，冻结实现调整了两个环节，100K 改用带检查的分桶收集，200K 则先在 P1 缩小候选集。</p>
+<h3>6.1　100K 的分桶收集</h3>
+<p>100K 对应 25,000 个有效分数。P2 搜索时的物理形状为 <code>4 × 7,168 = 28,672</code>，包含填充位置。本例搜索 15 轮，之后 rank8 需要输出 130 个赢家。</p>
+<p>本卡收集输入使用宽 8,192 的 mask，位置 <code>j</code> 按 <code>b = j mod 16</code> 交错分入 16 个桶，每桶 512 个位置。先求各桶命中数，确认最大桶不超过 16，且总数在输出容量以内，才进入原生 Top16 包路径。</p>
+<div class="formula">j = 16q + b　　b ∈ [0, 15]　　q ∈ [0, 511]</div>
+<p>这次的桶计数为 <code>8, 10, 4, 9, 5, 11, 11, 6, 14, 6, 6, 11, 9, 6, 7, 7</code>，总数 130，最大为 14。构造包内键时，命中位置使用 slot 载荷，落选位置压到很小的值。每桶取 Top16 足以带回所有命中，只消费前 <code>count[b]</code> 个有效槽。再由桶内位置 q 还原 j，生成全局 ID。</p>
+<p>trace 中这部分有 <code>16 包 × 16 步 = 256</code> 条 <code>VP_STSR</code>。这里使用原生 Top16 是为了并行收回已确定的成员。任一桶超限时，代码回退到通用收集，避免丢失集中在一个桶中的赢家。</p>
+<h3>6.2　200K 的两级精确选择</h3>
+<p>200K 对应 50,000 个有效池化组，平均每个 CP 有 12,500 个。P1 先在各 CP 本地选 512 项，交换四份 <code>(score, global_id)</code> 后，P2 只需在 2,048 个候选中选出全局 512 项。</p>
+<figure><div class="flow"><div><b>P1 本地选择</b><span>每 CP<br>12,500 → 512</span></div><i>→</i><div><b>交换候选</b><span>4 × 512<br>携带原始全局 ID</span></div><i>→</i><div><b>P2 全局选择</b><span>2,048 → 512<br>各 CP 写出本卡结果</span></div></div><figcaption>图 9　200K 的两级选择。P1 与 P2 都遵循相同的分数和 ID 顺序。</figcaption></figure>
+<p>这种缩小候选集保持精确性。一个元素如果排在本卡第 513 名，本卡已经有 512 个元素优先于它，它就无法进入全局前 512。这个论证要求本地预选与全局选择采用相同的同分规则，并保留原始 ID。</p>
+<p>此档 P1 进入 <code>_p1_local_signed16</code>，默认扫描宽度为 16,384，输出仍为 512 项。本地选择同样使用比较、计数和收集。P2 再在候选集上执行阈值搜索，本例每轮有两个活跃 VP 分片扫描，最后输出 146 个属于 rank1 的赢家。</p>
+<p>因此，200K 的 P2 输入更短，完整选择流程却还包含 P1 的本地预选。评估这一策略时需要把两个阶段放回各自的执行位置观察。</p>
+</section>
+
+<section id="cycles">
+<h2>7　CycleSim 测量与瓶颈</h2>
+<h3>7.1　计时方法</h3>
+<p>下表取冻结融合回放中各档 P2 慢卡的 core0、第一个请求。计时从首个分数 LD 开始，到本卡 ID、slot 和计数的末条 ST 完成。用首轮比较 VP 开始和末轮全局计数归约完成作为两个中间边界，将同一段经过时间分成准备、搜索、收集三个部分。</p>
+<p>每卡配置为 4 个请求，CP4 × DP4。表中为其中一个请求的选择窗口，数值单位为 CycleSim cycle。跨单元重叠按经过时间统计，三段可以相加。</p>
+<figure>
+<div class="barrow"><b>64K</b><div class="segments"><span class="seg a" style="width:6.7952%" title="2,410 拍"></span><span class="seg b" style="width:35.2901%" title="12,516 拍"></span><span class="seg c" style="width:43.7941%" title="15,532 拍"></span></div><b>30,458</b></div><div class="barrow"><b>100K</b><div class="segments"><span class="seg a" style="width:8.8846%" title="3,151 拍"></span><span class="seg b" style="width:51.4634%" title="18,252 拍"></span><span class="seg c" style="width:39.6521%" title="14,063 拍"></span></div><b>35,466</b></div><div class="barrow"><b>200K · P2</b><div class="segments"><span class="seg a" style="width:8.1909%" title="2,905 拍"></span><span class="seg b" style="width:22.1141%" title="7,843 拍"></span><span class="seg c" style="width:46.3402%" title="16,435 拍"></span></div><b>27,183</b></div>
+<div class="small"><i class="key a"></i>加载与准备搜索 <i class="key b"></i>阈值循环，含轮间等待 <i class="key c"></i>生成 mask、收集与写回</div>
+<figcaption>图 10　三条横轴采用同一 cycle 比例，最长条为 35,466 拍。200K 的条形只覆盖 P2。</figcaption>
+</figure>
+<div class="tablewrap"><table><thead><tr><th>上下文 / 样本</th><th>P2 有效分数</th><th>准备</th><th>阈值循环</th><th>收集至写完</th><th>总计</th></tr></thead><tbody>
+<tr><td>64K / rank3</td><td>16,384</td><td>2,410</td><td>12,516 / 12 轮</td><td>15,532</td><td><b>30,458</b></td></tr>
+<tr><td>100K / rank8</td><td>25,000</td><td>3,151</td><td>18,252 / 15 轮</td><td>14,063</td><td><b>35,466</b></td></tr>
+<tr><td>200K / rank1</td><td>2,048 个候选</td><td>2,905</td><td>7,843 / 12 轮</td><td>16,435</td><td><b>27,183</b></td></tr>
+</tbody></table></div>
+<h3>7.2　64K 的关键时间段</h3>
+<p>64K 请求从 3,922 到 34,380 完成选择。前 2,410 拍包括非负检查、搬入四段分数、求最大值和首轮准备。搜索的 12,516 拍由每轮约 750 拍的 VP 扫描与归约，以及轮间 CT 更新和下一轮启动组成。</p>
+<p><strong>搜索结束后的 15,532 拍占总时间 51.0%。</strong> 沿 trace 继续分解，可以看到位图生成之后还有一段明显的 CT 收集窗口。</p>
+<table><thead><tr><th>绝对周期</th><th>经过时间</th><th>事件与工作内容</th></tr></thead><tbody>
+<tr><td>18,848–23,937</td><td>5,089</td><td>末轮全局计数归约完成后，生成本卡 mask、计数及打包位图，直到相关 VP 完成。</td></tr>
+<tr><td>23,937–33,741</td><td>9,804</td><td>位图就绪到第一条输出后处理 VP 开始。窗口内主要是 CT 枚举、查 slot 和双载荷填充，也包含等待。</td></tr>
+<tr><td>33,741–34,380</td><td>639</td><td>输出后处理、全局 ID 换算与重叠写回，直到计数 ST 完成。</td></tr>
+</tbody></table>
+<p>9,804 拍给出了收集器优化需要对照的实际窗口。能减少多少，应由替换实现的同条件 A/B 确认，其中的等待和写出依赖也需要一起保留在计时内。</p>
+<h3>7.3　如何理解规模之间的差异</h3>
+<p>100K 的搜索轮数和扫描宽度都增加，阈值循环达到 18,252 拍。它的收集阶段为 14,063 拍，包含桶计数、packet keys 的构造和搬运、16 个 Top16 包以及紧凑输出。与 64K 的输入、赢家数量和收集方式均有变化，这组数字适合解释阶段组成，收益归因仍需固定同一输入比较。</p>
+<p>200K 的 P2 搜索集被缩到 2,048 项，搜索阶段下降到 7,843 拍，但候选 ID 与 slot 的收集写回仍需 16,435 拍。另一个 P1 样本取慢卡 rank8、core0 的首请求，从本地有效性探测的分数 LD（123,689）到计数 ST 完成（175,977），本地预选窗口为 <strong>52,288 拍</strong>。它与 P2 表格来自不同 rank，完整 DSA 选择延迟需要沿同一请求的跨阶段依赖统计。</p>
+<h3 id="replay">7.4　独立 TopK 回放验证</h3>
+<p>为核对上述分析，将 64K 实际命中的 <code>_raw_cp0_nonnegative_count</code> 与 <code>_positive_raw_selection</code> 函数体放入单核入口，使用同一版本的编译器、收集选项和 CycleSim。四次运行都读取同一请求的四段 FP32 分数，依次改变 CP 编号，检查对应本卡输出。</p>
+<table><thead><tr><th>CP 编号</th><th>本地中选数</th><th>首分数 LD → 末 ST</th><th>选择窗口</th><th>完整 launch</th></tr></thead><tbody>
+<tr><td>0</td><td>128</td><td>429 → 29,963</td><td>29,534</td><td>30,104</td></tr>
+<tr><td>1</td><td>126</td><td>429 → 30,098</td><td>29,669</td><td>30,239</td></tr>
+<tr><td>2</td><td>115</td><td>429 → 29,515</td><td>29,086</td><td>29,656</td></tr>
+<tr><td>3</td><td>143</td><td>429 → 30,800</td><td>30,371</td><td>30,941</td></tr>
+</tbody></table>
+<p>四份 ID 集合分别与原融合回放一致，合并后的 512 个 ID 也与 CPU 按 <code>(−score, global_id)</code> 排序的参考一致。独立实验使用合成 slot 表 <code>slot[j] = 3j + cp + 1</code>，逐对校验 ID 与载荷的对应关系。前面位图示例中的 128756 等 slot 值来自原融合回放。</p>
+<p>rank3 的独立选择窗口为 30,371 拍，融合窗口为 30,458 拍，差 87 拍，约 0.29%。独立入口保留该请求命中的正分域路径，重新编译会改变布局与调度，此差值用于检查测量的一致程度。100K 与 200K 的表格数值来自冻结融合 trace。</p>
+<p class="small">本次数值验证覆盖这份真实输入的四个 CP 输出。边界同分的处理根据源码推导，尚未在本次独立回放中增加专门的同分输入。本文没有设备或 RTL 性能测量。</p>
+</section>
+
+<section id="next">
+<h2>8　后续优化的实验设计</h2>
+<p>当前证据把优化问题具体化为两项，搜索需要多轮读取分数，收集需要逐项处理本卡赢家。可以分别固定另一部分来测量替换成本，得到可归因的收益。</p>
+<h3>8.1　先评估收集阶段的向量化</h3>
+<p>对同一份 64K 最终 mask，将 4,096 个位置分成 16 个连续的 256 元素块。实测数据的块命中数为 <code>6, 6, 9, 7, 13, 10, 6, 10, 8, 7, 10, 6, 10, 14, 12, 9</code>，最大为 14。这提示可以为计数不超过 16 的块使用原生 Top16 包，让四 VP 各处理四块，再根据块计数的前缀和安排输出。</p>
+<p>该方案需要付出 256 个包内名次步骤、slot gather、输出偏移计算和搬运。赢家集中时还需要细分或回退。因此第一组实验应固定相同的 mask 与 slot 表，只替换成员标记之后的收集实现，比较从 mask 输入就绪到最后 ST 的完整窗口，并核对全部 143 对结果。</p>
+<p>验证还应覆盖空块、单块 17 项溢出、赢家集中在一个 CP 以及边界同分。9,804 拍的 CT 窗口提供了可争取的空间，替代算法新增的 VP 与搬运成本决定最终净收益。</p>
+<h3>8.2　用更小的候选池减少全量计数</h3>
+<p>第二个方向是先给出一个足够低的门槛，保留包含全部赢家的小候选池，再在池内精确选择。同一份 64K 分数按 CP-major 顺序每隔 64 项采样，共 256 项。CPU 复算得到样本第 16 大约为 <code>3.26856 × 10⁻⁵</code>，全量有 770 项过线。</p>
+<p>如果设备实际计数位于 <code>[512, 1536]</code>，就有条件将这些候选压紧，再在较小集合内求 Top512。池外元素必须严格低于门槛，池内应保留全部等于门槛的元素并携带原始 ID。计数不足或超出容量时回退，可以使采样只影响性能路径。</p>
+<p>770 是这一行输入的 CPU 复算结果。设备实现还要支付采样、一次全量计数、候选压紧、小池选择及最终收集的费用。实验应对照原有 12,516 拍搜索循环及实际被替换的相邻阶段，同时统计快路径命中率和回退额外成本。</p>
+<h3>8.3　如何判断优化成立</h3>
+<table><thead><tr><th>比较项</th><th>实验要求</th></tr></thead><tbody>
+<tr><td>输入与结果</td><td>固定 FP32 分数、ID 同分规则和 slot 表，逐项核对集合及载荷对应。</td></tr>
+<tr><td>计时范围</td><td>先测替换阶段的完整窗口，再测首分数 LD 到末结果 ST，观察新增搬运与同步。</td></tr>
+<tr><td>执行条件</td><td>固定编译器、CycleSim 和核数配置，保留实际四 VP 分工及尾部处理。</td></tr>
+<tr><td>样本分布</td><td>覆盖不同长度、CP 中选数量、同分与集中分布，记录回退请求的额外周期。</td></tr>
+</tbody></table>
+<p>当前两项方向具有输入分布和已有 trace 支持，仍处于待实现、待测量阶段。本文建立的阈值轮次、位图实例与事件边界，可以作为后续实验的共同基线。</p>
+</section>
+
+<section id="proof">
+<h2>附录　源码与实验身份</h2>
+<p>分析绑定 2026-11-20 的 PR765 冻结回放，以及 2026-11-22 完成的 64K 独立回放。阈值、分段计数和位图解释由保存输入复算，事件时间来自 CycleSim trace，最终 ID 使用实际回放输出核对。</p>
+<table><thead><tr><th>内容</th><th>冻结源码位置</th></tr></thead><tbody>
+<tr><td>非负检查与正分域搜索</td><td><code>sgl_dsa_topk2_gather_attn.py</code> 的 <code>_raw_cp0_nonnegative_count</code> 和 <code>_positive_raw_selection</code>，两批比较与归约位于第 1165–1167 行。</td></tr>
+<tr><td>通用收集与分桶路径</td><td>同文件第 1280–1309 行，以及第 933–1023 行的 <code>_packet_collect</code>。</td></tr>
+<tr><td>200K 两级选择</td><td><code>sgl_dsa_proj_indexer_topk1.py</code> 的 <code>_p1_local_signed16</code>。P2 为 <code>_legacy_raw_selection</code> 候选模式，计数在第 1924–1926 行，输出在第 2155–2195 行。</td></tr>
+<tr><td>P2 事件边界</td><td>64K 为 3,922 → 6,332 → 18,848 → 34,380。100K 为 4,521 → 7,672 → 25,924 → 39,987。200K 为 3,873 → 6,778 → 14,621 → 31,056。</td></tr>
+</tbody></table>
+<details class="source"><summary>输入、kernel 与二进制 SHA-256</summary><table><tbody><tr><td>冻结 P2 Python</td><td><code>2aeccedea9d8ed1a270d35783c2d53043df38ee454df6859972a59055034504f</code></td></tr><tr><td>冻结 P1 Python</td><td><code>2d90f65d5e311613de265825fd94a26913f33743600a1911df78259517216907</code></td></tr><tr><td>编译器</td><td><code>1bb94196d62b67eb6074ad448ed2e05d4ce606c5f6f6586f58b5efa5030140a4</code></td></tr><tr><td>CycleSim</td><td><code>5104a1029a107b88d0d43b26be17137b80198ccecef152190931061ef5163894</code></td></tr><tr><td>64K / 200K 融合 P2</td><td><code>a73e631ff4da2dc2d59c23e7eaf1a3d405d3755760da2797df5bd22cbc4fdaeb</code></td></tr><tr><td>100K 融合 P2</td><td><code>ff9ba5bb0a48f8fc95109fa4417fc1075d5e962aeec9b3508773f573d3a7a807</code></td></tr><tr><td>64K 独立 TopK</td><td><code>8e1d3f1b73f87db5eb08888aee5bde121fcba450588a3d19da25065c60de5ca1</code></td></tr><tr><td>64K 输入（CP-major FP32 字节）</td><td><code>b6e44bcab28e2771e95a05f5b52469d51e5f2fed26fb9fa7e9b7a679716e0072</code></td></tr></tbody></table></details>
+<p class="report-end">相关研究　<a href="../../compiler/2026-11-16-stream-topk-gather.html">TopK 的名次槽、结果包与指令调度</a>　·　<a href="2026-11-05-dsa-kvcache-attention.html">DSA 的 CP 数据布局</a></p>
+</section>
+<script type="application/json" id="evidence">{"rounds":[{"n":1,"t":0.00006491493695648387,"bits":"388822f1","counts":[36,35,46,44],"c":161,"start":6332,"end":7087},{"n":2,"t":0.000032457468478241935,"bits":"380822f1","counts":[205,197,175,203],"c":780,"start":7317,"end":8068},{"n":3,"t":0.000048686204536352307,"bits":"384c346a","counts":[99,85,86,105],"c":375,"start":8298,"end":9049},{"n":4,"t":0.000042041021515615284,"bits":"38305534","counts":[126,126,115,143],"c":510,"start":9418,"end":10169},{"n":5,"t":0.00004174153582425788,"bits":"382f13a2","counts":[130,131,115,145],"c":521,"start":10535,"end":11286},{"n":6,"t":0.00004198553506284952,"bits":"383019a0","counts":[126,126,115,143],"c":510,"start":11655,"end":12406},{"n":7,"t":0.0000419403295381926,"bits":"382fe916","counts":[126,126,115,143],"c":510,"start":12775,"end":13526},{"n":8,"t":0.000041903498640749604,"bits":"382fc18a","counts":[127,126,115,143],"c":511,"start":13895,"end":14646},{"n":9,"t":0.00004188702587271109,"bits":"382fafda","counts":[127,126,115,143],"c":511,"start":15015,"end":15766},{"n":10,"t":0.00004187222657492384,"bits":"382f9ff6","counts":[128,126,115,144],"c":513,"start":16135,"end":16886},{"n":11,"t":0.00004187962622381747,"bits":"382fa7e8","counts":[128,126,115,144],"c":513,"start":17116,"end":17867},{"n":12,"t":0.00004188332604826428,"bits":"382fabe1","counts":[128,126,115,143],"c":512,"start":18097,"end":18848}],"first_wave":[[6332,6530],[6355,6553],[6378,6572],[6401,6595],[6635,6860],[6658,6883],[6681,6902],[6704,6925],[6966,7087]],"words":["00000000","00000020","00000000","00000010","00008000","80000000","00000001","00000002","00000000","20000000","00001000","00000000","00000041","20000000","00000000","01000000","00000011","00000001","00000040","00400000","00000000","00000000","00000000","000010d0","00000000","0000000c","00020000","00000000","00600400","00000000","01000000","00000000","00000002","00020000","00000220","00010080","00020000","00000180","00200000","28200000","00000000","00000c00","00000800","22000000","00300000","00000000","10100000","00000008","00200040","00008000","00004800","00000000","00000000","00000000","00000100","00000000","00000000","00010200","40020000","00000008","00004002","00000004","08000000","00100000","00100000","00003000","00000800","00020400","00000000","10000000","00001000","00000000","00040000","00400008","00000000","000000a0","00000000","00000000","00000000","08000010","08400080","00000000","00000000","40000000","01000000","00080000","34000020","00000000","00800400","00000000","00000000","00001000","00000000","02000002","00000000","00010000","00400000","00010800","0400c000","0000000a","00040200","00000000","00000000","00000000","40000120","02000180","40000000","00088000","00000004","00000000","40408000","00080000","00000100","20000000","00000080","00000000","80000804","00000000","00090020","62000000","00000200","00000400","10000010","02040000","00020000","00000080","00400000","00000000"],"local":[[37,151,128756],[100,403,64096],[143,575,91948],[191,767,205148],[192,771,185376],[225,903,123572],[317,1271,247268],[332,1331,180960],[384,1539,152448],[390,1563,154616],[445,1783,121636],[504,2019,246912],[512,2051,204016],[516,2067,121616],[544,2179,216128],[582,2331,91864],[630,2523,247400],[740,2963,252656],[742,2971,252664],[743,2975,252668],[748,2995,34656],[802,3211,122584],[803,3215,122588],[849,3399,16868],[906,3627,82072],[917,3671,244052],[918,3675,244056],[984,3939,40720],[1025,4103,83012],[1073,4295,212],[1093,4375,35892],[1097,4391,254260],[1127,4511,229132],[1136,4547,26528],[1169,4679,76548],[1191,4767,119004],[1192,4771,228624],[1237,4951,13860],[1269,5079,116580],[1275,5103,74108],[1277,5111,78980],[1322,5291,187656],[1323,5295,187660],[1355,5423,209964],[1401,5607,147156],[1405,5623,241908],[1428,5715,77776],[1429,5719,77780],[1492,5971,52464],[1500,6003,36880],[1507,6031,228620],[1542,6171,50280],[1557,6231,233524],[1583,6335,144348],[1611,6447,213772],[1614,6459,145560],[1736,6947,231536],[1833,7335,136580],[1840,7363,56848],[1873,7495,38964],[1886,7547,195176],[1891,7567,80508],[1921,7687,231652],[1934,7739,86824],[1954,7819,70952],[2011,8047,204012],[2036,8147,172448],[2068,8275,249216],[2092,8371,239488],[2093,8375,239492],[2123,8495,48140],[2154,8619,4184],[2161,8647,80948],[2236,8947,157392],[2252,9011,140352],[2322,9291,248456],[2339,9359,171548],[2358,9435,134056],[2405,9623,31972],[2407,9631,31980],[2532,10131,255184],[2555,10223,184012],[2567,10271,212380],[2582,10331,60712],[2587,10351,117708],[2686,10747,472],[2712,10851,13264],[2739,10959,55724],[2757,11031,85716],[2778,11115,94584],[2780,11123,184192],[2781,11127,184196],[2826,11307,71944],[2839,11359,82604],[2924,11699,162016],[2977,11911,261764],[3001,12007,189908],[3056,12227,248112],[3094,12379,63992],[3115,12463,144172],[3120,12483,236992],[3150,12603,103240],[3151,12607,103244],[3162,12651,21816],[3169,12679,125156],[3171,12687,125164],[3209,12839,59012],[3218,12875,25320],[3333,13335,181652],[3336,13347,83072],[3358,13435,73096],[3367,13471,229564],[3368,13475,237248],[3385,13543,119812],[3422,13691,251928],[3439,13759,232172],[3443,13775,210508],[3458,13835,34040],[3535,14143,163548],[3542,14171,220360],[3550,14203,254152],[3571,14287,198716],[3592,14371,133824],[3645,14583,46548],[3655,14623,121116],[3714,14859,16280],[3723,14895,181020],[3743,14975,118044],[3781,15127,39428],[3792,15171,13200],[3795,15183,13212],[3833,15335,27412],[3837,15351,261380],[3838,15355,261384],[3849,15399,196292],[3882,15531,104568],[3908,15635,235168],[3932,15731,65440],[3954,15819,78216],[3961,15847,128036],[3985,15943,157780],[4007,16031,40428],[4054,16219,77880]],"shapes":[{"history":65536,"rank":3,"zbin":"a73e631ff4da2dc2d59c23e7eaf1a3d405d3755760da2797df5bd22cbc4fdaeb","start":3922,"first":6332,"last":18848,"end":34380,"rounds":12},{"history":100000,"rank":8,"zbin":"ff9ba5bb0a48f8fc95109fa4417fc1075d5e962aeec9b3508773f573d3a7a807","start":4521,"first":7672,"last":25924,"end":39987,"rounds":15},{"history":200000,"rank":1,"zbin":"a73e631ff4da2dc2d59c23e7eaf1a3d405d3755760da2797df5bd22cbc4fdaeb","start":3873,"first":6778,"last":14621,"end":31056,"rounds":12}]}</script>
+<script>
+const evidence = JSON.parse(document.getElementById('evidence').textContent);
+const get = id => document.getElementById(id);
+const round = get('round');
+round.addEventListener('input', () => {
+  const r = evidence.rounds[Number(round.value) - 1];
+  get('roundno').textContent = r.n + ' / 12';
+  const action = r.c === 512 ? '恰好选出 512 项，结束搜索。' : r.c > 512 ? '过线太多，抬高下界。' : '过线太少，降低上界。';
+  get('roundinfo').textContent = r.counts.join(' + ') + ' = ' + r.c + '。' + action;
+  get('thresholdvalue').textContent = 't = ' + (r.t * 1e5).toFixed(6) + ' × 10⁻⁵';
+  document.querySelectorAll('#threshold tbody tr').forEach((tr, i) => tr.classList.toggle('active', i === r.n - 1));
+  document.querySelectorAll('.countbar').forEach((bar, i) => bar.classList.toggle('selected', i === r.n - 1));
+});
+const word = get('word');
+word.addEventListener('input', () => {
+  const i = Number(word.value);
+  const hits = evidence.local.filter(row => (row[0] >>> 5) === i);
+  const value = Number.parseInt(evidence.words[i], 16);
+  get('wordno').textContent = i + ' / 127';
+  get('hexword').textContent = 'word[' + i + '] = 0x' + evidence.words[i];
+  Array.from(get('bits').children).forEach((cell, b) => cell.classList.toggle('hit', Boolean((value >>> b) & 1)));
+  get('decoded').textContent = hits.map(([j, g, s]) => 'bit ' + (j % 32) + ' → 本地位置 ' + j + ' → 全局 ID ' + g + ' · slot ' + s).join('　/　') || '该字没有命中，CT 跳到下一字。';
+});
+</script>
+</main>
+</div>
+</body>
+</html>

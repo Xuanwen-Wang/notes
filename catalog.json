@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-19",
+  "updated": "2026-11-22",
   "site_url": "https://xuanwen-wang.github.io/notes/",
   "resources": [
     "assets/compiler/20261116-stream-topk-gather",
@@ -12,6 +12,19 @@
     "models/deepseek-v4-flash/data"
   ],
   "articles": [
+    {
+      "id": "glm53-flash-dsa-top512-selection",
+      "file": "articles/deployment/glm53-flash/2026-11-22-dsa-top512-selection.html",
+      "category": "deployment",
+      "model": "GLM5.3Flash",
+      "title": "GLM5.3Flash - DSA TopK 研究报告",
+      "description": "以一个真实请求贯穿精确 Top512 的算法与执行过程，分析四 VP 阈值搜索、位图收集、不同规模的策略及 CycleSim 性能瓶颈。",
+      "date": "2026-11-22",
+      "created": "2026-11-22",
+      "created_source": "article",
+      "tags": ["DSA", "TopK", "Top512", "阈值搜索", "VP", "CycleSim"],
+      "aliases": []
+    },
     {
       "id": "stream-topk-gather",
       "file": "articles/compiler/2026-11-16-stream-topk-gather.html",
