@@ -1,0 +1,722 @@
+{
+  "baseline_source": "fb154bdc78e0e04631def9dbb470796342641bb5",
+  "source": "7bc85f4290a1aacafea8b212df10ec6450444359",
+  "baseline_toolchain": {
+    "torch_zeus_measured": "fb154bdc78e0e04631def9dbb470796342641bb5",
+    "sglang": "748f13a6cb0a8574a2ec6bfafdf0f5bcabb3c8f0",
+    "triton_shared": "1b06f5fce4c87a68bdfdb61e21bbef49b5515f34",
+    "compiler_binary_sha256": "2ea8707346b9a81a2030429609cdcdd02a16a6f6cf048515b872fa055f255799",
+    "cyclesim": "f53f23b0cd942a7ea9a44aea0c4febe112da951f",
+    "cyclesim_binary_sha256": "7f237e614ccd6d774ee524e8abf77466d9fd97a5de2101f04cfb94ac2171409b"
+  },
+  "paired_cases": 493920,
+  "kind": "dp16_direct_fp8_m6_active_reduce_and_toolchain",
+  "baseline_shared_layout": "dp16",
+  "rows": [
+    {
+      "batch_size": 16,
+      "baseline": {
+        "batch_size": 16,
+        "cycles": 1948653.918367347,
+        "milliseconds": 4.871634795918367,
+        "tokens_s_card": 821.0796103499682,
+        "p10": 810.5506741996893,
+        "p90": 833.5226724825131,
+        "stages": {
+          "router_shared": 334992,
+          "routed": 1184026.8163265307,
+          "reduce": 437716.8775510204
+        }
+      },
+      "candidate": {
+        "batch_size": 16,
+        "cycles": 1918330.6530612244,
+        "milliseconds": 4.7958266326530605,
+        "tokens_s_card": 834.0585067786723,
+        "p10": 822.8544807964461,
+        "p90": 846.5523394697082,
+        "stages": {
+          "router_shared": 327978,
+          "routed": 1195400.2653061224,
+          "reduce": 408463.693877551
+        }
+      },
+      "stage_rates": {
+        "router_shared": {
+          "baseline": 4776.233462291637,
+          "candidate": 4878.375988633384,
+          "change_pct": 2.1385580740171495
+        },
+        "routed": {
+          "baseline": 1351.320745389902,
+          "candidate": 1338.463815373394,
+          "change_pct": -0.9514343696986782
+        },
+        "reduce": {
+          "baseline": 3655.330836114501,
+          "candidate": 3917.1168061748153,
+          "change_pct": 7.1617585875916046
+        }
+      },
+      "throughput_change_pct": 1.5807110863673923
+    },
+    {
+      "batch_size": 24,
+      "baseline": {
+        "batch_size": 24,
+        "cycles": 2511864.1836734693,
+        "milliseconds": 6.279660459183673,
+        "tokens_s_card": 955.4656719099064,
+        "p10": 945.4960531024055,
+        "p90": 968.7766326150796,
+        "stages": {
+          "router_shared": 356538,
+          "routed": 1544889.1020408163,
+          "reduce": 619837.8571428572
+        }
+      },
+      "candidate": {
+        "batch_size": 24,
+        "cycles": 2393159.285714286,
+        "milliseconds": 5.982898214285715,
+        "tokens_s_card": 1002.8584450381339,
+        "p10": 991.056557260473,
+        "p90": 1019.387372461804,
+        "stages": {
+          "router_shared": 330414,
+          "routed": 1487265.0204081633,
+          "reduce": 586087.4489795918
+        }
+      },
+      "stage_rates": {
+        "router_shared": {
+          "baseline": 6731.400299547313,
+          "candidate": 7263.6147378743035,
+          "change_pct": 7.90644464217618
+        },
+        "routed": {
+          "baseline": 1553.5095670165401,
+          "candidate": 1613.7002935370233,
+          "change_pct": 3.8744998935589026
+        },
+        "reduce": {
+          "baseline": 3871.980345090248,
+          "candidate": 4094.9520488427497,
+          "change_pct": 5.7585959607267645
+        }
+      },
+      "throughput_change_pct": 4.960175391073207
+    },
+    {
+      "batch_size": 32,
+      "baseline": {
+        "batch_size": 32,
+        "cycles": 2954198.102040816,
+        "milliseconds": 7.3854952551020405,
+        "tokens_s_card": 1083.2042704886242,
+        "p10": 1072.496112139568,
+        "p90": 1095.2074819610118,
+        "stages": {
+          "router_shared": 356538,
+          "routed": 1820208.6326530613,
+          "reduce": 788627.306122449
+        }
+      },
+      "candidate": {
+        "batch_size": 32,
+        "cycles": 2855018.0204081633,
+        "milliseconds": 7.137545051020409,
+        "tokens_s_card": 1120.833555909576,
+        "p10": 1110.3548381239566,
+        "p90": 1134.1858889491905,
+        "stages": {
+          "router_shared": 330414,
+          "routed": 1832078.5102040817,
+          "reduce": 706595.1428571428
+        }
+      },
+      "stage_rates": {
+        "router_shared": {
+          "baseline": 8975.200399396417,
+          "candidate": 9684.81965049907,
+          "change_pct": 7.90644464217618
+        },
+        "routed": {
+          "baseline": 1758.0402282434027,
+          "candidate": 1746.6500382909578,
+          "change_pct": -0.647891314968696
+        },
+        "reduce": {
+          "baseline": 4057.683490233016,
+          "candidate": 4528.760255923477,
+          "change_pct": 11.609500021979514
+        }
+      },
+      "throughput_change_pct": 3.473886361616496
+    },
+    {
+      "batch_size": 40,
+      "baseline": {
+        "batch_size": 40,
+        "cycles": 3838377.8571428573,
+        "milliseconds": 9.595944642857143,
+        "tokens_s_card": 1042.1068870424988,
+        "p10": 1016.038429774325,
+        "p90": 1060.38313962327,
+        "stages": {
+          "router_shared": 518154,
+          "routed": 2295358.4285714286,
+          "reduce": 1037370.3673469388
+        }
+      },
+      "candidate": {
+        "batch_size": 40,
+        "cycles": 3209872.6530612246,
+        "milliseconds": 8.024681632653062,
+        "tokens_s_card": 1246.1553564080614,
+        "p10": 1218.9847657737141,
+        "p90": 1266.568107105739,
+        "stages": {
+          "router_shared": 380436,
+          "routed": 1941520.142857143,
+          "reduce": 902629.9591836735
+        }
+      },
+      "stage_rates": {
+        "router_shared": {
+          "baseline": 7719.712672294338,
+          "candidate": 10514.252068679094,
+          "change_pct": 36.20004415985867
+        },
+        "routed": {
+          "baseline": 1742.6472267729864,
+          "candidate": 2060.2413087064842,
+          "change_pct": 18.224806320761466
+        },
+        "reduce": {
+          "baseline": 3855.903470840359,
+          "candidate": 4431.494832741367,
+          "change_pct": 14.927535563424321
+        }
+      },
+      "throughput_change_pct": 19.580378164916713
+    },
+    {
+      "batch_size": 48,
+      "baseline": {
+        "batch_size": 48,
+        "cycles": 4311565.428571428,
+        "milliseconds": 10.778913571428571,
+        "tokens_s_card": 1113.2847406633018,
+        "p10": 1074.1602953327388,
+        "p90": 1134.8034635221618,
+        "stages": {
+          "router_shared": 518154,
+          "routed": 2534304.6530612246,
+          "reduce": 1271357.7551020407
+        }
+      },
+      "candidate": {
+        "batch_size": 48,
+        "cycles": 3628744.0816326533,
+        "milliseconds": 9.071860204081633,
+        "tokens_s_card": 1322.7717061381668,
+        "p10": 1282.0106756628659,
+        "p90": 1348.0601340455803,
+        "stages": {
+          "router_shared": 363888,
+          "routed": 2176102.1836734693,
+          "reduce": 1101744.2857142857
+        }
+      },
+      "stage_rates": {
+        "router_shared": {
+          "baseline": 9263.655206753205,
+          "candidate": 13190.871916633689,
+          "change_pct": 42.3938134810711
+        },
+        "routed": {
+          "baseline": 1894.0106487205505,
+          "candidate": 2205.778770874233,
+          "change_pct": 16.46073755521329
+        },
+        "reduce": {
+          "baseline": 3775.491187069328,
+          "candidate": 4356.727838064576,
+          "change_pct": 15.394994245673876
+        }
+      },
+      "throughput_change_pct": 18.817015793286764
+    },
+    {
+      "batch_size": 56,
+      "baseline": {
+        "batch_size": 56,
+        "cycles": 4680089.551020408,
+        "milliseconds": 11.70022387755102,
+        "tokens_s_card": 1196.5583006374359,
+        "p10": 1161.4010429164741,
+        "p90": 1217.6588064531973,
+        "stages": {
+          "router_shared": 557466,
+          "routed": 2699139.7959183673,
+          "reduce": 1436519.0204081633
+        }
+      },
+      "candidate": {
+        "batch_size": 56,
+        "cycles": 4105210.551020408,
+        "milliseconds": 10.26302637755102,
+        "tokens_s_card": 1364.1200446120945,
+        "p10": 1319.3974974162315,
+        "p90": 1388.5973487226165,
+        "stages": {
+          "router_shared": 411138,
+          "routed": 2431689.163265306,
+          "reduce": 1277216.448979592
+        }
+      },
+      "stage_rates": {
+        "router_shared": {
+          "baseline": 10045.455686983601,
+          "candidate": 13620.730752204856,
+          "change_pct": 35.59096945551128
+        },
+        "routed": {
+          "baseline": 2074.735072436154,
+          "candidate": 2302.9259185743304,
+          "change_pct": 10.998553462068505
+        },
+        "reduce": {
+          "baseline": 3898.312462586713,
+          "candidate": 4384.534825302332,
+          "change_pct": 12.472637003371133
+        }
+      },
+      "throughput_change_pct": 14.003642270117078
+    },
+    {
+      "batch_size": 64,
+      "baseline": {
+        "batch_size": 64,
+        "cycles": 5175361.8367346935,
+        "milliseconds": 12.938404591836735,
+        "tokens_s_card": 1236.6285106043854,
+        "p10": 1191.7326977303367,
+        "p90": 1260.0418402759606,
+        "stages": {
+          "router_shared": 557466,
+          "routed": 3022779.9591836734,
+          "reduce": 1608823.7142857143
+        }
+      },
+      "candidate": {
+        "batch_size": 64,
+        "cycles": 4467656.673469388,
+        "milliseconds": 11.16914168367347,
+        "tokens_s_card": 1432.5183127892499,
+        "p10": 1375.2620698471776,
+        "p90": 1460.6573286593325,
+        "stages": {
+          "router_shared": 411138,
+          "routed": 2713977.1224489794,
+          "reduce": 1357751.5918367347
+        }
+      },
+      "stage_rates": {
+        "router_shared": {
+          "baseline": 11480.520785124116,
+          "candidate": 15566.549431091264,
+          "change_pct": 35.59096945551128
+        },
+        "routed": {
+          "baseline": 2117.2563290807225,
+          "candidate": 2358.1628404534626,
+          "change_pct": 11.378240228349568
+        },
+        "reduce": {
+          "baseline": 3978.0617000921525,
+          "candidate": 4713.675195432641,
+          "change_pct": 18.49175681019346
+        }
+      },
+      "throughput_change_pct": 15.840634475516492
+    },
+    {
+      "batch_size": 72,
+      "baseline": {
+        "batch_size": 72,
+        "cycles": 6094809.9387755105,
+        "milliseconds": 15.237024846938777,
+        "tokens_s_card": 1181.332982049729,
+        "p10": 1136.3529453804376,
+        "p90": 1202.1466873194502,
+        "stages": {
+          "router_shared": 952434,
+          "routed": 3339882.9591836734,
+          "reduce": 1818699.306122449
+        }
+      },
+      "candidate": {
+        "batch_size": 72,
+        "cycles": 5017371.795918368,
+        "milliseconds": 12.543429489795919,
+        "tokens_s_card": 1435.0142450789076,
+        "p10": 1375.0777049802955,
+        "p90": 1463.0586319207766,
+        "stages": {
+          "router_shared": 510090,
+          "routed": 2966178.93877551,
+          "reduce": 1555974.3469387756
+        }
+      },
+      "stage_rates": {
+        "router_shared": {
+          "baseline": 7559.578931453518,
+          "candidate": 14115.156148914897,
+          "change_pct": 86.71881432688349
+        },
+        "routed": {
+          "baseline": 2155.7641653885403,
+          "candidate": 2427.3653574562445,
+          "change_pct": 12.59883601501246
+        },
+        "reduce": {
+          "baseline": 3958.873231964185,
+          "candidate": 4627.325645930656,
+          "change_pct": 16.88491585356524
+        }
+      },
+      "throughput_change_pct": 21.47415393321337
+    },
+    {
+      "batch_size": 80,
+      "baseline": {
+        "batch_size": 80,
+        "cycles": 6495680.979591837,
+        "milliseconds": 16.239202448979594,
+        "tokens_s_card": 1231.5875772123723,
+        "p10": 1183.3129302669192,
+        "p90": 1258.2959920186674,
+        "stages": {
+          "router_shared": 952434,
+          "routed": 3521796.3469387754,
+          "reduce": 2036366.8979591837
+        }
+      },
+      "candidate": {
+        "batch_size": 80,
+        "cycles": 5362087.714285715,
+        "milliseconds": 13.405219285714287,
+        "tokens_s_card": 1491.9561980842536,
+        "p10": 1426.5555222419248,
+        "p90": 1524.7288753471537,
+        "stages": {
+          "router_shared": 510090,
+          "routed": 3144717.897959184,
+          "reduce": 1724150.0408163266
+        }
+      },
+      "stage_rates": {
+        "router_shared": {
+          "baseline": 8399.532146059464,
+          "candidate": 15683.506832127663,
+          "change_pct": 86.71881432688349
+        },
+        "routed": {
+          "baseline": 2271.5680328744106,
+          "candidate": 2543.948379341667,
+          "change_pct": 11.99085136457878
+        },
+        "reduce": {
+          "baseline": 3928.5651362814233,
+          "candidate": 4639.967410384001,
+          "change_pct": 18.108450526442187
+        }
+      },
+      "throughput_change_pct": 21.140893728500476
+    },
+    {
+      "batch_size": 88,
+      "baseline": {
+        "batch_size": 88,
+        "cycles": 7151417.9387755105,
+        "milliseconds": 17.878544846938777,
+        "tokens_s_card": 1230.5252014828775,
+        "p10": 1178.2574131910574,
+        "p90": 1256.1411284314308,
+        "stages": {
+          "router_shared": 973854,
+          "routed": 3999017.1224489794,
+          "reduce": 2197899.7346938774
+        }
+      },
+      "candidate": {
+        "batch_size": 88,
+        "cycles": 5821387.693877551,
+        "milliseconds": 14.553469234693877,
+        "tokens_s_card": 1511.6670565087263,
+        "p10": 1438.8047891984875,
+        "p90": 1547.856723941814,
+        "stages": {
+          "router_shared": 580356,
+          "routed": 3385471.6938775512,
+          "reduce": 1873100.6530612244
+        }
+      },
+      "stage_rates": {
+        "router_shared": {
+          "baseline": 9036.26210910465,
+          "candidate": 15163.106782733357,
+          "change_pct": 67.80286582718196
+        },
+        "routed": {
+          "baseline": 2200.540715517347,
+          "candidate": 2599.3423651759786,
+          "change_pct": 18.12289347097462
+        },
+        "reduce": {
+          "baseline": 4003.8223132256126,
+          "candidate": 4698.092430653999,
+          "change_pct": 17.340183032974288
+        }
+      },
+      "throughput_change_pct": 22.847305742869082
+    },
+    {
+      "batch_size": 96,
+      "baseline": {
+        "batch_size": 96,
+        "cycles": 7413367.102040816,
+        "milliseconds": 18.53341775510204,
+        "tokens_s_card": 1294.958130072532,
+        "p10": 1236.1419300252533,
+        "p90": 1325.7320627539184,
+        "stages": {
+          "router_shared": 973854,
+          "routed": 4080824.9795918367,
+          "reduce": 2375641.4693877553
+        }
+      },
+      "candidate": {
+        "batch_size": 96,
+        "cycles": 6157210.734693877,
+        "milliseconds": 15.393026836734693,
+        "tokens_s_card": 1559.147544830182,
+        "p10": 1480.8001451149144,
+        "p90": 1598.7371071131965,
+        "stages": {
+          "router_shared": 580356,
+          "routed": 3604628.2653061226,
+          "reduce": 1988919.6326530613
+        }
+      },
+      "stage_rates": {
+        "router_shared": {
+          "baseline": 9857.740482659618,
+          "candidate": 16541.571035709116,
+          "change_pct": 67.80286582718193
+        },
+        "routed": {
+          "baseline": 2352.4655058743024,
+          "candidate": 2663.242723916421,
+          "change_pct": 13.210702442441002
+        },
+        "reduce": {
+          "baseline": 4041.0138161437676,
+          "candidate": 4826.74103186078,
+          "change_pct": 19.443814138374083
+        }
+      },
+      "throughput_change_pct": 20.401386625747687
+    },
+    {
+      "batch_size": 104,
+      "baseline": {
+        "batch_size": 104,
+        "cycles": 8064288.591836735,
+        "milliseconds": 20.160721479591835,
+        "tokens_s_card": 1289.6363865905846,
+        "p10": 1231.9532466715855,
+        "p90": 1320.0702825790133,
+        "stages": {
+          "router_shared": 1072806,
+          "routed": 4444318.469387755,
+          "reduce": 2566154.897959184
+        }
+      },
+      "candidate": {
+        "batch_size": 104,
+        "cycles": 6800964.367346939,
+        "milliseconds": 17.002410918367346,
+        "tokens_s_card": 1529.194896231613,
+        "p10": 1451.8637715647012,
+        "p90": 1564.9492047945291,
+        "stages": {
+          "router_shared": 694092,
+          "routed": 3877953.2653061226,
+          "reduce": 2251208.8571428573
+        }
+      },
+      "stage_rates": {
+        "router_shared": {
+          "baseline": 9694.20379826362,
+          "candidate": 14983.604478945153,
+          "change_pct": 54.56250756383878
+        },
+        "routed": {
+          "baseline": 2340.0663277473664,
+          "candidate": 2681.827058887733,
+          "change_pct": 14.604745476140323
+        },
+        "reduce": {
+          "baseline": 4052.7561326367827,
+          "candidate": 4619.74017515161,
+          "change_pct": 13.990085363116567
+        }
+      },
+      "throughput_change_pct": 18.575663042072655
+    },
+    {
+      "batch_size": 112,
+      "baseline": {
+        "batch_size": 112,
+        "cycles": 8392369.224489795,
+        "milliseconds": 20.980923061224487,
+        "tokens_s_card": 1334.5456688579966,
+        "p10": 1265.2962638311924,
+        "p90": 1368.7667704857438,
+        "stages": {
+          "router_shared": 1072806,
+          "routed": 4574003.755102041,
+          "reduce": 2762408.3061224488
+        }
+      },
+      "candidate": {
+        "batch_size": 112,
+        "cycles": 7057572.12244898,
+        "milliseconds": 17.64393030612245,
+        "tokens_s_card": 1586.9480050192667,
+        "p10": 1498.1997511087498,
+        "p90": 1630.6631067044352,
+        "stages": {
+          "router_shared": 694092,
+          "routed": 4047416.4897959186,
+          "reduce": 2333084.7959183673
+        }
+      },
+      "stage_rates": {
+        "router_shared": {
+          "baseline": 10439.911782745436,
+          "candidate": 16136.189438864012,
+          "change_pct": 54.5625075638388
+        },
+        "routed": {
+          "baseline": 2448.620639523314,
+          "candidate": 2767.1973043141734,
+          "change_pct": 13.010454116439952
+        },
+        "reduce": {
+          "baseline": 4054.433218716053,
+          "candidate": 4800.511331432926,
+          "change_pct": 18.40153906772546
+        }
+      },
+      "throughput_change_pct": 18.912978555260462
+    },
+    {
+      "batch_size": 120,
+      "baseline": {
+        "batch_size": 120,
+        "cycles": 9071077.06122449,
+        "milliseconds": 22.677692653061225,
+        "tokens_s_card": 1322.885906382118,
+        "p10": 1254.5458122801347,
+        "p90": 1355.897118345195,
+        "stages": {
+          "router_shared": 1082970,
+          "routed": 5065269.857142857,
+          "reduce": 2941610.102040816
+        }
+      },
+      "candidate": {
+        "batch_size": 120,
+        "cycles": 7614019.918367347,
+        "milliseconds": 19.03504979591837,
+        "tokens_s_card": 1576.0400062852905,
+        "p10": 1489.92246459334,
+        "p90": 1619.121173443572,
+        "stages": {
+          "router_shared": 731514,
+          "routed": 4399725.367346939,
+          "reduce": 2506315
+        }
+      },
+      "stage_rates": {
+        "router_shared": {
+          "baseline": 11080.639352890661,
+          "candidate": 16404.33402504942,
+          "change_pct": 48.045013492564756
+        },
+        "routed": {
+          "baseline": 2369.0741734279054,
+          "candidate": 2727.442964749428,
+          "change_pct": 15.126955303513556
+        },
+        "reduce": {
+          "baseline": 4079.398555122821,
+          "candidate": 4787.90575007531,
+          "change_pct": 17.367932683673693
+        }
+      },
+      "throughput_change_pct": 19.13650290488833
+    },
+    {
+      "batch_size": 128,
+      "baseline": {
+        "batch_size": 128,
+        "cycles": 9238822.57142857,
+        "milliseconds": 23.097056428571427,
+        "tokens_s_card": 1385.4579304926272,
+        "p10": 1311.625368993796,
+        "p90": 1423.3359586867155,
+        "stages": {
+          "router_shared": 1066422,
+          "routed": 5066100.795918368,
+          "reduce": 3124520.4693877553
+        }
+      },
+      "candidate": {
+        "batch_size": 128,
+        "cycles": 7858094.0612244895,
+        "milliseconds": 19.645235153061222,
+        "tokens_s_card": 1628.8937114104024,
+        "p10": 1537.8577150507385,
+        "p90": 1675.0729489051512,
+        "stages": {
+          "router_shared": 731514,
+          "routed": 4568596.367346939,
+          "reduce": 2577624.673469388
+        }
+      },
+      "stage_rates": {
+        "router_shared": {
+          "baseline": 12002.753131499538,
+          "candidate": 17497.956293386047,
+          "change_pct": 45.78285583051043
+        },
+        "routed": {
+          "baseline": 2526.5979726089627,
+          "candidate": 2801.7358004058424,
+          "change_pct": 10.889656003039239
+        },
+        "reduce": {
+          "baseline": 4096.6286268267395,
+          "candidate": 4965.812180394623,
+          "change_pct": 21.217045349828446
+        }
+      },
+      "throughput_change_pct": 17.570781151847513
+    }
+  ]
+}

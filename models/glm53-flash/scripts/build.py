@@ -55,6 +55,7 @@ def chart(name, lines, ylabel, title, band=None, linear=False, labels=False, ini
     ax.set_axisbelow(True)
     ax.grid(axis='y', color='#e3eaf2', linewidth=.8)
     ax.set_title(title, loc='left', fontsize=14, pad=40, weight='bold')
+    primary = [line for line in lines if line[0] not in ('reference', 'previous')]
     for key, label, xs, ys in lines:
         ax.plot(xs, ys, color=COLORS[key], linewidth=2.5, marker='o', markersize=5,
                 markerfacecolor='white', markeredgewidth=2, label=label, linestyle='--' if key in ('reference', 'previous') else '-')
@@ -62,7 +63,10 @@ def chart(name, lines, ylabel, title, band=None, linear=False, labels=False, ini
             for index, (x, y) in enumerate(zip(xs, ys)):
                 if key == 'previous' and index not in (0, len(xs)-1):
                     continue
-                below = len(lines) == 2 and y < next(line[3][index] for line in lines if line[0] != key)
+                if key == 'previous':
+                    below = any(line[3][index] >= y for line in primary)
+                else:
+                    below = len(primary) == 2 and y < next(line[3][index] for line in primary if line[0] != key)
                 ax.annotate(f'{y:,.1f}', (x, y), xytext=(0, -18 if below else 10),
                             textcoords='offset points', ha='center', fontsize=8.5, color=COLORS[key])
     if band:
@@ -96,13 +100,11 @@ def chart(name, lines, ylabel, title, band=None, linear=False, labels=False, ini
                                   ha='center', fontsize=9, color=COLORS['zeus'] if y >= 1 else COLORS['h200'],
                                   bbox=dict(facecolor='#f7faff', edgecolor='none', pad=.3), zorder=5)
         ratio_ax.axhline(1, color='#687c95', linestyle=(0, (4, 4)), linewidth=1.2, zorder=4)
-        ratio_ax.annotate('1× · 吞吐持平', (1, 1), xycoords=('axes fraction', 'data'),
-                          xytext=(-5, 6), textcoords='offset points', ha='right', fontsize=9, color='#49617c')
         ratio_ax.set_ylim(0, max(1, max(ratios)) * 1.2)
         ratio_ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda y, _: f'{y:g}×'))
         ratio_ax.set_ylabel('吞吐比值（倍）')
         ratio_ax.set_title(f'{ratio_label} · 吞吐比值', loc='left', fontsize=12, pad=14, weight='bold')
-        ratio_ax.text(1, 1.08, '蓝 ≥ 1×：Zeus 较高或持平    绿 < 1×：H200 较高',
+        ratio_ax.text(1, 1.08, '虚线 1×：吞吐持平    蓝 ≥ 1×：Zeus 较高或持平    绿 < 1×：H200 较高',
                       transform=ratio_ax.transAxes, ha='right', fontsize=9, color='#687c95')
         ratio_ax.set_xlabel('总 batch size（4 card）· 上下图共用横轴', labelpad=12)
         ratio_note = '<br>附图纵轴：Zeus / H200 吞吐比值（倍）；1× 表示持平。使用同档汇总吞吐相除，不是逐点比值的平均。'
@@ -166,7 +168,10 @@ def build():
         ('h200', 'H200 · EP4', xs, [r['tokens_s_card'] for r in h]),
         ('zeus', 'Zeus · EP4 × TP4', xs, [r['tokens_s_card'] for r in kz])]
     if dp16:
-        population_lines.append(('previous', '旧 Notes · PR674 自动 PE', xs,
+        prev_label = ('旧 Notes · 2026-11-14 DP16 (PR730)'
+                      if d['dp16_revision'].get('baseline_shared_layout') == 'dp16'
+                      else '旧 Notes · PR674 自动 PE')
+        population_lines.append(('previous', prev_label, xs,
                                  [r['baseline']['tokens_s_card'] for r in d['dp16_revision']['rows']]))
     population_chart = chart('population-comparison', population_lines,
         'tokens/s/card', '49 个 decode step 采样点汇总 · H200 与 Zeus MoE 吞吐', labels=True,
@@ -412,13 +417,26 @@ def build():
     if dp16:
         latest_update = dp16_report.update_text(d)
         version = f"versions/{d['updated'].replace('-', '')}-{source[:8]}"
-        current_history = (f'<div class="timeline"><div><time>{html.escape(d["updated"])}</time><p>'
-            '<b>Shared DP16 / FP8 transport 与全 batch M4</b><br>' + latest_update +
-            f'<a href="{version}/data/benchmark.json">本轮固定快照</a> · '
-            '<a href="data/dp16-comparison.csv">与上一版 Notes 对照 CSV</a>。</p></div></div>'
-            '<div class="timeline"><div><time>2026-11-09</time><p><b>上一版：自动 PE 配置 / EP0 Shared</b><br>'
-            '测量源码 0d68686a，493,920 个时序 case，峰值 BS128：1,113.6 tokens/s/card。'
-            '<a href="versions/20261109-0d68686a/data/benchmark.json">固定快照</a>；本轮直接引用该结果，未用新编译器重跑。</p></div></div>')
+        if d['dp16_revision'].get('baseline_shared_layout') == 'dp16':
+            current_history = (f'<div class="timeline"><div><time>{html.escape(d["updated"])}</time><p>'
+                '<b>PR #824：FP8 直接读取、Routed M6 与 Active-Slot Reduce</b><br>' + latest_update +
+                f' <a href="{version}/data/benchmark.json">本轮固定快照</a> · '
+                '<a href="data/dp16-comparison.csv">与上一版 Notes 对照 CSV</a>。</p></div></div>'
+                '<div class="timeline"><div><time>2026-11-14</time><p><b>上一版：Shared DP16 / FP8 transport 与全 batch M4（PR #730）</b><br>'
+                '测量源码 fb154bdc，493,920 个时序 case，峰值 BS128：1,385.5 tokens/s/card。'
+                '<a href="versions/20261114-fb154bdc/data/benchmark.json">固定快照</a> · '
+                '<a href="versions/20261114-fb154bdc/data/dp16-comparison.csv">对照 CSV</a>；本轮直接引用该结果，未用新编译器重跑。</p></div></div>'
+                '<div class="timeline"><div><time>2026-11-09</time><p><b>自动 PE 配置 / EP0 Shared（PR #674）</b><br>'
+                '测量源码 0d68686a，493,920 个时序 case，峰值 BS128：1,113.6 tokens/s/card。'
+                '<a href="versions/20261109-0d68686a/data/benchmark.json">固定快照</a>。</p></div></div>')
+        else:
+            current_history = (f'<div class="timeline"><div><time>{html.escape(d["updated"])}</time><p>'
+                '<b>Shared DP16 / FP8 transport 与全 batch M4</b><br>' + latest_update +
+                f'<a href="{version}/data/benchmark.json">本轮固定快照</a> · '
+                '<a href="data/dp16-comparison.csv">与上一版 Notes 对照 CSV</a>。</p></div></div>'
+                '<div class="timeline"><div><time>2026-11-09</time><p><b>上一版：自动 PE 配置 / EP0 Shared</b><br>'
+                '测量源码 0d68686a，493,920 个时序 case，峰值 BS128：1,113.6 tokens/s/card。'
+                '<a href="versions/20261109-0d68686a/data/benchmark.json">固定快照</a>；本轮直接引用该结果，未用新编译器重跑。</p></div></div>')
     if d.get('flow_revision', {}).get('kind') == 'four_kernel_and_compiler':
         changes = [r['throughput_increase_pct'] for r in d['flow_revision']['rows']]
         old_peak = max(r['baseline']['tokens_s_card'] for r in d['flow_revision']['rows'])

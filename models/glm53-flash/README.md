@@ -152,3 +152,9 @@ python3 models/glm53-flash/scripts/import_dp16.py \
 
 `kernel-dp16.template` 与 `kernel-ep0.template` 分别维护新旧执行流程的说明，
 `scripts/dp16_report.py` 负责新流程的对照表和证据文案。不会覆盖历史版本的图表。
+
+2026-12-01 PR #824（`7bc85f429`：FP8 直接读取、Routed M6 合组、Active-Slot Reduce 与奇数行 Shared Down）
+的 DP16 → DP16 49 点复测使用 `scripts/import_dp16_revision.py`，直接对照上一版公开 DP16 数据
+`versions/20261114-fb154bdc/data`（PR #730），生成 `versions/20261201-7bc85f42/` 固定快照。
+672 个 shard / 493,920 个时序 case 零失败完成，Router IDs 与路由权重与基线零漂移；
+60 项 `mode=full` 数值资格与主机侧 34 项契约测试全部通过，测量 SHA 的 CI 快照如实记录于页面。

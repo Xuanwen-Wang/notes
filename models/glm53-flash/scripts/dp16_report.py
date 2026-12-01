@@ -23,7 +23,35 @@ def evidence(data):
     pop = data['zeus_population']
     ci = data['qualification']['current_ci']
     assert q['passed'] and q['source_commit'] == pop['source_commit'] == ci['headSha']
-    state = '已通过' if ci['status'] == 'completed' and ci['conclusion'] == 'success' else '尚未通过，见实时状态'
+    dp16_baseline = data['dp16_revision'].get('baseline_shared_layout') == 'dp16'
+    if ci['status'] == 'completed' and ci['conclusion'] == 'success':
+        state = '已通过'
+    elif ci['status'] == 'completed':
+        state = f'已结束：{ci["conclusion"]}（见下方说明）'
+    else:
+        state = '尚未通过，见实时状态'
+    ci_note = f'<p>{html.escape(ci["failure_note"])}</p>' if ci.get('failure_note') else ''
+    if dp16_baseline:
+        return (f'<p>完整 49 点 × 15 档 × 42 层 × 16 rank：<b>{pop["cases"]:,}</b> 个时序 case（672 个 shard）全部审计完成，零失败。'
+                f'并发上限 {pop["workers"]}，实际峰值 {pop["peak_workers"]}；宿主耗时 {pop["host_seconds"]/3600:.2f} 小时。'
+                '原始输入、权重身份及 Router IDs / 路由权重与上一版 Notes 零漂移（changed_router_ids=0，'
+                'changed_router_weights=0），H200 数据保持原样。</p>'
+                f'<p>数值资格：{q["full_mode_cases"]} 个 full case（train00/step017 全 15 档，覆盖 L34/rk6、L33/rk6、'
+                'L44/rk1 的 parity_masks 与 L34/rk6 的 ids）；保留 Router reference、完整 I2048 Shared reference、'
+                'Routed LUT reference、Reduce exact 与 changed-input Graph 门禁并全部通过。'
+                f'其中 {q["timing_comparison_cases"]} 对标准 full/timing 对比的 {q["equal_core_cycles"]:,} 个逐核 cycles 与 '
+                f'{q["identical_binary_pairs"]} 对二进制完全一致；另 15 对 L44/rk1（覆盖 BS72 Shared 跨界保护）全部阶段 cycles 与 '
+                '44 对二进制一致，仅 BS48 Router+Shared 1 个非关键 owner 存在 34 cycles 差值（阶段最慢 owner 同为 8,664 cycles）。'
+                f'主机侧 {q["contract_tests_passed"]} 项 representative 契约测试（{q["contract_subtests_passed"]} 个子测试）全部通过。</p>'
+                f'<p>Routed 解析 SiLU 预算仍有 {q["analytic_exceptions"]}/{q["full_mode_cases"]} 项超限；'
+                f'Shared 解析参考超预算 {q["shared_analytic_exceptions"]}/{q["full_mode_cases"]} 项。'
+                '原阈值未放宽，详见 JSON 中的数值诊断。实现参考通过与解析精度通过是不同结论。</p>'
+                '<p>时序模式仅跳过 Routed 的 PE 数值计算；融合 Router+Shared 完整执行，真实路由继续决定分组。'
+                '时序输出及下游 Reduce 不计作数值 PASS。H1 使用冻结捕获，collective 为 CPU test double；'
+                '不包含真实通信、Attention、host/JIT，不新增 VCS/RTL、物理卡或整模推理验收。</p>'
+                f'<p>测量源码 <code>{pop["source_commit"][:12]}</code>；'
+                f'<a href="{html.escape(ci["url"],quote=True)}">测量 SHA 的 CI：{state}</a>（发布时快照）。</p>'
+                + ci_note)
     return (f'<p>完整 49 点 × 15 档 × 42 层 × 16 rank：<b>{pop["cases"]:,}</b> 个时序 case 全部审计完成。'
             f'并发上限 {pop["workers"]}，实际峰值 {pop["peak_workers"]}；宿主耗时 {pop["host_seconds"]/3600:.2f} 小时。'
             '宿主耗时包含磁盘空间保护触发的暂停，不是设备计算延迟。'
@@ -40,16 +68,21 @@ def evidence(data):
             '时序输出及下游 Reduce 不计作数值 PASS。H1 使用冻结捕获，collective 为 CPU test double；'
             '不包含真实通信、Attention、host/JIT，不新增 VCS/RTL、物理卡或整模推理验收。</p>'
             f'<p>测量源码 <code>{pop["source_commit"][:12]}</code>；'
-            f'<a href="{html.escape(ci["url"],quote=True)}">测量 SHA 的 CI：{state}</a>（发布时快照）。</p>')
+            f'<a href="{html.escape(ci["url"],quote=True)}">测量 SHA 的 CI：{state}</a>（发布时快照）。</p>'
+            + ci_note)
 
 
 def comparison(data, table):
     revision = data['dp16_revision']
     rows = revision['rows']
-    note = ('同一套 49 个采样点；旧版直接引用上一版 Notes，未用新编译器重跑。'
-            '流程、kernel、编译器与模拟器版本共同变化，增益不能归因于单一改动。'
-            '融合阶段的旧值为 Router 与 Shared 两个独立阶段的耗时之和，'
-            '仅表示组件成本对照，不是实测的旧融合 kernel 或完整 MoE 临界路径。')
+    if revision.get('baseline_shared_layout') == 'dp16':
+        note = ('同一套 49 个采样点；旧版直接引用上一版 Notes（2026-11-14，PR #730，fb154bdc，同为 Shared DP16 三阶段流程），'
+                '未用新编译器重跑。kernel、编译器（含 triton_shared #344 自动 PE 修复）与模拟器版本共同变化，增益不能归因于单一改动。')
+    else:
+        note = ('同一套 49 个采样点；旧版直接引用上一版 Notes，未用新编译器重跑。'
+                '流程、kernel、编译器与模拟器版本共同变化，增益不能归因于单一改动。'
+                '融合阶段的旧值为 Router 与 Shared 两个独立阶段的耗时之和，'
+                '仅表示组件成本对照，不是实测的旧融合 kernel 或完整 MoE 临界路径。')
     overview = table(['总 BS', '旧 Notes · tokens/s/card', '本轮 · tokens/s/card', '整体吞吐变化'],
         [[r['batch_size'], f'{r["baseline"]["tokens_s_card"]:,.1f}',
           f'{r["candidate"]["tokens_s_card"]:,.1f}', f'{r["throughput_change_pct"]:+.2f}%'] for r in rows],
@@ -63,10 +96,22 @@ def comparison(data, table):
 
 
 def update_text(data):
-    rows = data['dp16_revision']['rows']
+    revision = data['dp16_revision']
+    rows = revision['rows']
     changes = [r['throughput_change_pct'] for r in rows]
     best = max(data['zeus_population']['rows'], key=lambda r:r['tokens_s_card'])
     regressions = [str(r['batch_size']) for r in rows if r['throughput_change_pct'] < -1e-9]
+    if revision.get('baseline_shared_layout') == 'dp16':
+        routed_regs = [f'BS{r["batch_size"]}（{r["stage_rates"]["routed"]["change_pct"]:+.2f}%）'
+                       for r in rows if r['stage_rates']['routed']['change_pct'] < -1e-9]
+        result = (f'<b>{html.escape(data["updated"])} PR #824（FP8 直接读取 / Routed M6 / Active-Slot Reduce）完整 49 点复测</b>：'
+                  f'493,920 个时序 case 零失败完成。扫描峰值为 BS{best["batch_size"]}：'
+                  f'{best["tokens_s_card"]:,.1f} tokens/s/card；相对上一版 Notes（2026-11-14，PR #730）同档变化 '
+                  f'{min(changes):+.1f}%～{max(changes):+.1f}%。')
+        result += ('有整体退化的档位：BS' + ' / '.join(regressions) + '。') if regressions else '本次所测 15 档整体吞吐均未退化。'
+        if routed_regs:
+            result += '单阶段 Routed 在 ' + '、'.join(routed_regs) + ' 略低于旧版，由 Router+Shared 与 Reduce 收益覆盖。'
+        return result
     result = (f'<b>{html.escape(data["updated"])} Shared DP16 / 全 batch M4 完整复测</b>：'
               f'493,920 个时序 case 已完成。扫描峰值为 BS{best["batch_size"]}：'
               f'{best["tokens_s_card"]:,.1f} tokens/s/card；相对旧 Notes 同档变化 '

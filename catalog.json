@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-22",
+  "updated": "2026-12-01",
   "site_url": "https://xuanwen-wang.github.io/notes/",
   "resources": [
     "assets/compiler/20261116-stream-topk-gather",
@@ -106,8 +106,8 @@
       "category": "deployment",
       "model": "GLM5.3Flash",
       "title": "GLM5.3Flash - AF分离最大MOE FFN吞吐评估",
-      "description": "Shared DP16、FP8 transport 与全 batch M4 的49个 decode step 采样点复测：四卡 Zeus/H200 吞吐与比值、三阶段性能及旧 Notes 对照。",
-      "date": "2026-11-14",
+      "description": "PR #824（FP8 直接读取、Routed M6 与 Active-Slot Reduce）49 点完整复测：BS128 达 1,628.9 tokens/s/card，附 H200 比值、三阶段吞吐与旧 Notes 对照。",
+      "date": "2026-12-01",
       "tags": ["GLM-5.3-Flash", "MoE", "H200", "CycleSim", "Benchmark"],
       "created": "2026-11-02",
       "created_source": "git",
