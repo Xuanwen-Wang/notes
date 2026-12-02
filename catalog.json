@@ -55,7 +55,7 @@
       "category": "deployment",
       "model": "GLM5.3Flash",
       "title": "GLM5.3Flash - 大 batch MoE 方案设计：全局合组调研与 Zeus 合并策略取舍",
-      "description": "分两部分拆解大 batch MoE 方案：其一调研 NVIDIA GPU 228 KB shared memory 如何全局合并并落地 Zeus FP8 直读；其二立足 3D-DRAM 直连 PE（M=4 平衡）与 512 KiB L2 上限，推导 M6/M4/M2 合并策略与全链流式取舍。",
+      "description": "分两部分拆解大 batch MoE 方案：其一调研 NVIDIA GPU 228 KB shared memory 如何全局合并并落地 Zeus FP8 直读；其二立足 Zeus518 弱 PE 算力与 3D-DRAM 直连的极低存算比（M=4 即平衡）及 512 KiB L2 上限，推导 M6/M4/M2 合并策略与全链流式取舍。",
       "date": "2026-12-02",
       "tags": ["GLM5.3Flash", "MoE", "NVIDIA", "方案设计", "3D-DRAM", "M6分桶", "SRAM", "软硬件取舍"],
       "created": "2026-11-11",
