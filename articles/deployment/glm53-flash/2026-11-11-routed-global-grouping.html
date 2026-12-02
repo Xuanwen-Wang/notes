@@ -3,291 +3,287 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="GLM5.3Flash 大 batch MoE 合组与流水策略：保留 NVIDIA GPU 调研，系统阐释 Zeus3 权重流量与算力拐点、FP8 线缆直读与 parity_masks sidecar、Routed M6/M4/M2 分桶、Reduce 流式重构及 512 KiB SRAM 与编译器的软硬件取舍。">
+<meta name="description" content="GLM5.3Flash 大 batch MoE 方案设计：第一部分调研 NVIDIA GPU 如何在 228 KB shared memory 下实现全 batch 合并并落地 Zeus 全局索引；第二部分立足 Zeus3 3D-DRAM 直连 PE 的算存特性（M=4 平衡）、512 KiB L2 上限与 DT/搬运代价，推导 M6/M4/M2 合并策略与全链流式取舍。">
 <meta name="theme-color" content="#f5f4ef">
-<title>GLM5.3Flash - 大 batch MoE 合组与流水策略：NVIDIA 调研、M6 分桶与软硬件取舍</title>
+<title>GLM5.3Flash - 大 batch MoE 方案设计：全局合组调研与 Zeus 合并策略取舍</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%231d504e'/%3E%3Cpath d='M9 12h9v7H9zm13 0h9v7h-9zM9 23h9v7H9zm13 0h9v7h-9z' fill='%23ebd9a5'/%3E%3C/svg%3E">
 <style>
 :root{color-scheme:light;--bg:#f5f4ef;--paper:#fffefa;--ink:#223b40;--muted:#5e7071;--line:#d9dfd8;--teal:#146c65;--light:#e3eeea;--orange:#bd552f;--orange-bg:#fbede3;--navy:#233d4d;--blue:#365e85;--blue-bg:#e9f0f7;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
-*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:90px}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.85 var(--sans);-webkit-font-smoothing:antialiased}a{color:var(--teal);text-underline-offset:4px}a:hover{color:var(--orange)}button,input,select{font:inherit}button,select{cursor:pointer}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--orange);outline-offset:4px}[hidden]{display:none!important}.skip{position:fixed;top:-80px;left:20px;z-index:10;background:var(--ink);color:white;padding:8px 16px}.skip:focus{top:10px}.masthead{height:64px;display:flex;align-items:center;justify-content:space-between;max-width:1392px;margin:auto;padding:0 36px;border-bottom:1px solid var(--line);gap:16px}.masthead a{text-decoration:none;font-weight:650}.masthead .edition{font:11px var(--mono);color:var(--muted);letter-spacing:.5px}.shell{max-width:1392px;margin:auto;display:grid;grid-template-columns:208px minmax(0,1fr);gap:48px;padding:42px 36px 0}.rail{align-self:start;position:sticky;top:24px;max-height:calc(100vh - 48px);overflow:auto}.rail-label,.eyebrow,.kicker{font:11px var(--mono);letter-spacing:1.7px;text-transform:uppercase}.rail-label{color:var(--muted);margin:0 0 16px}.rail nav{display:grid;gap:3px}.rail nav a{padding:6px 10px;text-decoration:none;color:var(--muted);font-size:12px;border-left:2px solid transparent;line-height:1.55}.rail nav a:hover{color:var(--teal);border-color:var(--teal);background:var(--light)}.rail nav b{font:10px var(--mono);margin-right:9px;color:var(--teal)}.rail-note{font-size:11px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px;margin:18px 10px 0}.rail-note strong{display:block;color:var(--ink);font-size:12px}main{min-width:0}.eyebrow{color:var(--orange);display:flex;gap:12px;align-items:center}.eyebrow:before{content:"";width:26px;height:2px;background:var(--orange)}h1{font-size:34px;line-height:1.45;letter-spacing:-1px;font-weight:660;margin:18px 0}.model-name{display:block;font:600 clamp(30px,4.3vw,56px)/1.15 var(--sans);letter-spacing:-2px;color:var(--teal);margin-bottom:12px}.title-separator{font-weight:400;color:var(--muted)}.lead{font-size:17px;color:var(--muted);max-width:840px;margin:20px 0}.meta{display:flex;gap:9px;flex-wrap:wrap;margin:22px 0 27px;font-size:11px}.tag{border:1px solid var(--line);padding:3px 10px;border-radius:4px;background:var(--paper)}.tag.proposed{background:var(--orange-bg);color:#994627;border-color:#e7cbb9}.tag.verified{background:var(--light);color:var(--teal);border-color:#bdd7ce}.tag.info{background:var(--blue-bg);color:var(--blue);border-color:#c6d7e8}.hero-diagram{background:var(--navy);color:#f7f7ef;border-radius:12px;padding:25px 28px;position:relative;overflow:hidden}.hero-diagram:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#ffffff06 1px,transparent 1px),linear-gradient(90deg,#ffffff06 1px,transparent 1px);background-size:24px 24px;pointer-events:none}.hero-diagram>*{position:relative}.diagram-top{display:flex;justify-content:space-between;gap:20px;font-size:12px;color:#c0d7d4}.diagram-top span:last-child{font:10px var(--mono);letter-spacing:1px}.architecture{display:grid;grid-template-columns:1.15fr 28px 1.25fr 28px 1.05fr;align-items:stretch;margin:22px 0 18px;gap:8px}.architecture .box{padding:16px 17px;border:1px solid #7a959f;border-radius:7px;min-height:132px;background:#294857;display:flex;flex-direction:column;justify-content:space-between}.architecture .box strong{font-size:15px;display:block;margin-bottom:7px}.architecture .box small{font-size:11px;color:#c6dad5;line-height:1.75;display:block}.architecture .box.accent{border-color:#b6c88c;background:#35524d}.flow-arrow{display:grid;place-items:center;color:#b9c9a1;font-size:22px}.tokens{display:flex;gap:4px;margin:10px 0 2px;flex-wrap:wrap}.tokens i{display:block;width:12px;height:12px;border-radius:2px;background:#b7cfa9}.tokens i:nth-child(3n){background:#df9c76}.tokens i:nth-child(4n){background:#a1c5d9}.diagram-caption{font-size:12px;color:#d0ded9;border-top:1px solid #526974;padding-top:14px}.section{padding-top:50px;margin-top:14px;border-top:1px solid var(--line)}.hero+.section{margin-top:40px}.section-head{display:flex;gap:18px;align-items:baseline;margin-bottom:16px}.section-no{font:13px var(--mono);color:var(--orange);flex-shrink:0}.section h2{font-size:25px;font-weight:650;letter-spacing:-.5px;line-height:1.45;margin:0}.section h3{font-size:18px;font-weight:650;margin:27px 0 11px}p{margin:12px 0}strong{font-weight:650}.notice{padding:17px 21px;background:var(--light);border-left:3px solid var(--teal);margin:22px 0;font-size:14px}.notice.warm{background:var(--orange-bg);border-color:var(--orange)}.notice.blue{background:var(--blue-bg);border-color:var(--blue)}.notice p{margin:0}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:22px 0}.cards.two{grid-template-columns:repeat(2,minmax(0,1fr))}.card{border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:20px}.card .kicker{font-size:10px;color:var(--teal)}.card .kicker.warm{color:var(--orange)}.card h3{font-size:16px;margin:8px 0}.card p{font-size:13px;color:var(--muted);margin:0}.card .number{display:block;font:500 29px/1.35 var(--mono);color:var(--teal);margin:6px 0}.card .number.warm{color:var(--orange)}.caption{font-size:12px;color:var(--muted);line-height:1.85}.citation{font-size:12px;margin-top:10px}.table-wrap{overflow:auto;margin:18px 0;border:1px solid var(--line);border-radius:7px;background:var(--paper)}table{border-collapse:collapse;min-width:620px;width:100%;font-size:13px}th{text-align:left;background:#eaf0eb;color:var(--ink);font-weight:600;white-space:nowrap}th,td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}tbody tr:last-child td{border-bottom:0}td.num,th.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}tr.emphasis td{background:#fcf0e8}tr.good-row td{background:#edf6f2}.small-table table{min-width:480px}details{margin:18px 0;border:1px solid var(--line);border-radius:7px;background:var(--paper);padding:14px 18px}summary{cursor:pointer;font-size:13px;font-weight:600}details p,details li{font-size:13px}details pre{margin:14px 0 0}.evidence{display:inline-block;font:10px var(--mono);letter-spacing:.2px;padding:2px 7px;border-radius:3px;margin-right:7px;vertical-align:middle;background:var(--light);color:var(--teal)}.evidence.model{background:#e9edf4;color:#455e7a}.evidence.design{background:var(--orange-bg);color:#994627}code{font:12px/1.7 var(--mono);background:#e9ede7;padding:2px 5px;border-radius:3px;overflow-wrap:anywhere}pre{padding:19px;background:#233d45;color:#e8efe7;overflow:auto;border-radius:7px;font:12px/1.85 var(--mono)}pre code{font:inherit;background:transparent;padding:0;color:inherit;overflow-wrap:normal}.comparison{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:24px 0}.comparison>div{border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:20px}.comparison h3{font-size:16px;margin:0 0 13px}.steps{display:grid;gap:8px;font-size:13px}.step{border:1px solid var(--line);padding:9px 12px;border-radius:4px;background:var(--bg)}.step.good{background:var(--light);border-color:#c0d7ce}.step.bad{background:var(--orange-bg);border-color:#e8d0c1}.step small{display:block;color:var(--muted);font-size:11px}.step-arrow{text-align:center;font-size:14px;color:var(--muted);line-height:1}.lab{background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:22px;margin:24px 0}.lab-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px;flex-wrap:wrap}.lab-header h3{margin:0;font-size:17px}.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px}.controls select{background:white;border:1px solid #a3b8b1;color:var(--ink);border-radius:5px;padding:6px 9px}.controls input[type=range]{accent-color:var(--teal);width:155px}.controls output{font:600 16px var(--mono);color:var(--teal)}.switch{display:flex;gap:6px;flex-wrap:wrap}.switch button{font-size:12px;padding:6px 12px;border:1px solid var(--line);border-radius:5px;background:white;color:var(--muted)}.switch button[aria-pressed=true]{color:white;background:var(--teal);border-color:var(--teal)}.demo-groups{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:18px 0}.token-group{display:flex;gap:5px;border:1px dashed #839c93;padding:10px;border-radius:6px;flex-wrap:wrap}.token{display:grid;place-items:center;width:42px;height:36px;background:#deeee6;color:#216658;font:12px var(--mono);border-radius:4px}.token.owner-b{background:#e2eaf3;color:#3e5b79}.token.owner-c{background:#f7e8dc;color:#994627}.group-label{font-size:11px;color:var(--muted);margin:0 0 5px}.demo-explain{font-size:13px;min-height:48px}.plot-wrap{min-width:0;margin-top:16px}.plot{display:block;width:100%;height:auto;font-family:var(--sans);overflow:visible}.plot text{font-size:11px;fill:var(--muted)}.plot .grid{stroke:#dde3dd;stroke-width:1}.plot .series{fill:none;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:11px;margin-bottom:6px}.legend span:before{content:"";display:inline-block;width:19px;height:3px;background:var(--legend);vertical-align:middle;margin-right:6px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin:16px 0}.metrics.three{grid-template-columns:repeat(3,1fr)}.metric{padding:12px 14px;background:var(--bg);border-radius:5px}.metric .value{font:500 24px var(--mono);color:var(--teal)}.metric p{font-size:11px;color:var(--muted);margin:5px 0 0}.metric .value.warm{color:var(--orange)}.metric .value.blue{color:var(--blue)}.memory-bars{display:grid;gap:14px;margin:20px 0}.memory-row{display:grid;grid-template-columns:205px minmax(0,1fr) 86px;align-items:center;gap:13px;font-size:12px}.bar-track{height:17px;border-radius:3px;background:#e7ebe5;overflow:hidden;position:relative}.bar-fill{height:100%;background:var(--orange);width:31.25%;transition:width .2s}.bar-fill.new{background:var(--teal);width:6.25%}.bar-fill.blue{background:var(--blue);width:6.25%}.bar-fill.danger{background:#a6382b;width:100%}.memory-row output{font:12px var(--mono);text-align:right}.capacity{font-size:11px;text-align:right;color:var(--muted)}.formula{font:16px/1.8 var(--mono);background:var(--light);padding:17px 20px;border-radius:5px;overflow-wrap:anywhere;margin:18px 0}.timeline{display:grid;grid-template-columns:96px repeat(4,1fr);gap:6px;font-size:11px;margin:20px 0}.timeline .time{font:10px var(--mono);color:var(--muted);text-align:center}.timeline .row-name{align-self:center;color:var(--muted)}.timeline .cell{padding:9px 5px;text-align:center;background:var(--light);border:1px solid #c6d8cc;border-radius:4px}.timeline .pe{background:#284957;color:#eff5ef;border-color:#284957}.timeline .vp{background:#fbede3;color:#8a3d1f;border-color:#e7cbb9}.timeline .idle{background:transparent;border:1px dashed var(--line);color:var(--muted)}.checklist{padding-left:21px}.checklist li{padding:4px 0}.checklist li::marker{color:var(--teal)}.roadmap{counter-reset:phase;display:grid;gap:13px;margin:22px 0}.phase{display:grid;grid-template-columns:38px 1fr;gap:12px;padding:16px 19px;background:var(--paper);border:1px solid var(--line);border-radius:6px}.phase:before{counter-increment:phase;content:counter(phase,decimal-leading-zero);font:15px var(--mono);color:var(--orange);padding-top:3px}.phase h3{font-size:15px;margin:0}.phase p{font-size:13px;color:var(--muted);margin:5px 0 0}.sources{padding-left:23px}.sources li{font-size:13px;padding:7px 0}.sources small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.footer{margin-top:42px;border-top:1px solid var(--line);padding:24px 0 35px;display:flex;justify-content:space-between;gap:20px;color:var(--muted);font-size:12px}.footer a{text-decoration:none}.sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
-@media(max-width:1100px){.shell{grid-template-columns:172px minmax(0,1fr);gap:26px;padding:32px 28px 0}h1{font-size:29px}.architecture{grid-template-columns:1.1fr 18px 1.2fr 18px 1fr;gap:4px}.architecture .box{padding:12px}.architecture .box strong{font-size:14px}.cards{gap:10px}.card{padding:17px}.metrics{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:850px){.shell{display:block;padding:25px 24px 0}.rail{position:static;margin-bottom:30px;max-height:none}.rail-label,.rail-note{display:none}.rail nav{display:flex;overflow:auto;gap:7px;padding-bottom:8px}.rail nav a{white-space:nowrap;border:1px solid var(--line);border-radius:4px;padding:6px 10px;background:var(--paper)}.rail nav b{margin-right:6px}.model-name{font-size:48px}.section{padding-top:36px}.hero+.section{margin-top:32px}.masthead{padding:0 24px}}
-@media(max-width:570px){body{font-size:14px}.shell{padding:22px 18px 0}.masthead{padding:0 18px;height:58px}.masthead .edition{font-size:9px}.masthead a{font-size:13px}.eyebrow{font-size:9px;letter-spacing:1px}.model-name{font-size:36px;letter-spacing:-1.4px}h1{font-size:23px;letter-spacing:-.5px;line-height:1.5}.lead{font-size:15px}.hero-diagram{padding:19px}.architecture{grid-template-columns:1fr;margin:17px 0;gap:7px}.architecture .box{min-height:0;padding:12px}.tokens{display:none}.flow-arrow{transform:rotate(90deg);line-height:20px;font-size:20px}.diagram-top{font-size:11px}.diagram-top span:last-child{display:none}.diagram-caption{font-size:11px}.cards,.cards.two,.comparison{grid-template-columns:1fr;gap:12px}.card{padding:16px}.card .number{font-size:26px}.section-head{gap:11px}.section h2{font-size:21px}.section-no{font-size:11px}.lab{padding:16px}.lab-header{display:block}.lab-header .controls{margin-top:12px}.metrics,.metrics.three{grid-template-columns:repeat(2,1fr);gap:8px}.metric{padding:10px 9px}.metric .value{font-size:20px}.metric p{font-size:10px}.memory-row{grid-template-columns:1fr 70px;gap:6px}.memory-row>span{grid-column:1/-1}.memory-row output{font-size:11px}.legend{font-size:10px;gap:9px}.notice{padding:15px 16px;font-size:13px}.timeline{font-size:9px;grid-template-columns:54px repeat(4,1fr);gap:3px}.timeline .cell{padding:8px 2px}.timeline .time{font-size:9px}.formula{font-size:13px;padding:14px}.phase{padding:14px;grid-template-columns:27px 1fr;gap:9px}.footer{display:block}.footer a{display:block;margin-bottom:10px}th,td{padding:10px 12px}.section h3{font-size:16px}.token{width:35px;height:32px}.token-group{padding:8px}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}@media print{.rail,.skip,.controls,.switch{display:none!important}body{background:white;font-size:11px}.shell{display:block;padding:0}.masthead{padding:0}.section{padding-top:20px}.hero-diagram{-webkit-print-color-adjust:exact;print-color-adjust:exact}.card,.notice,.lab,.table-wrap,.phase{break-inside:avoid}a{color:inherit}.footer{margin-top:20px}}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:90px}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.85 var(--sans);-webkit-font-smoothing:antialiased}a{color:var(--teal);text-underline-offset:4px}a:hover{color:var(--orange)}button,input,select{font:inherit}button,select{cursor:pointer}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--orange);outline-offset:4px}[hidden]{display:none!important}.skip{position:fixed;top:-80px;left:20px;z-index:10;background:var(--ink);color:white;padding:8px 16px}.skip:focus{top:10px}.masthead{height:64px;display:flex;align-items:center;justify-content:space-between;max-width:1392px;margin:auto;padding:0 36px;border-bottom:1px solid var(--line);gap:16px}.masthead a{text-decoration:none;font-weight:650}.masthead .edition{font:11px var(--mono);color:var(--muted);letter-spacing:.5px}.shell{max-width:1392px;margin:auto;display:grid;grid-template-columns:214px minmax(0,1fr);gap:48px;padding:42px 36px 0}.rail{align-self:start;position:sticky;top:24px;max-height:calc(100vh - 48px);overflow:auto}.rail-label,.eyebrow,.kicker{font:11px var(--mono);letter-spacing:1.6px;text-transform:uppercase}.rail-label{color:var(--muted);margin:0 0 14px}.rail-part{font:600 10px var(--mono);letter-spacing:1.2px;text-transform:uppercase;color:var(--orange);margin:14px 0 4px 10px}.rail-part:first-of-type{margin-top:4px}.rail nav{display:grid;gap:2px}.rail nav a{padding:6px 10px;text-decoration:none;color:var(--muted);font-size:12px;border-left:2px solid transparent;line-height:1.55}.rail nav a:hover{color:var(--teal);border-color:var(--teal);background:var(--light)}.rail nav b{font:10px var(--mono);margin-right:8px;color:var(--teal)}.rail-note{font-size:11px;color:var(--muted);border-top:1px solid var(--line);padding-top:15px;margin:18px 10px 0}.rail-note strong{display:block;color:var(--ink);font-size:12px;margin-bottom:4px}main{min-width:0}.eyebrow{color:var(--orange);display:flex;gap:12px;align-items:center}.eyebrow:before{content:"";width:26px;height:2px;background:var(--orange)}h1{font-size:34px;line-height:1.45;letter-spacing:-1px;font-weight:660;margin:18px 0}.model-name{display:block;font:600 clamp(30px,4.3vw,54px)/1.15 var(--sans);letter-spacing:-2px;color:var(--teal);margin-bottom:10px}.title-separator{font-weight:400;color:var(--muted)}.lead{font-size:16.5px;color:var(--muted);max-width:850px;margin:18px 0;line-height:1.85}.lead strong{color:var(--ink)}.meta{display:flex;gap:9px;flex-wrap:wrap;margin:20px 0 26px;font-size:11px}.tag{border:1px solid var(--line);padding:3px 10px;border-radius:4px;background:var(--paper)}.tag.proposed{background:var(--orange-bg);color:#994627;border-color:#e7cbb9}.tag.verified{background:var(--light);color:var(--teal);border-color:#bdd7ce}.tag.info{background:var(--blue-bg);color:var(--blue);border-color:#c6d7e8}
+.hero-diagram{background:var(--navy);color:#f4f7f5;border-radius:12px;padding:24px 28px;position:relative;overflow:hidden}.hero-diagram:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#ffffff07 1px,transparent 1px),linear-gradient(90deg,#ffffff07 1px,transparent 1px);background-size:24px 24px;pointer-events:none}.hero-diagram>*{position:relative}.hero-diagram code{background:rgba(255,255,255,.14);color:#f7fbf9;border:1px solid rgba(255,255,255,.18);padding:1px 6px}.diagram-top{display:flex;justify-content:space-between;gap:20px;font-size:12px;color:#c7ddd9}.diagram-top span:last-child{font:10px var(--mono);letter-spacing:1px}
+.two-pillars{display:grid;grid-template-columns:1fr 30px 1fr;gap:10px;align-items:stretch;margin:20px 0 18px}.pillar{padding:18px 20px;border-radius:8px;border:1px solid #6b8894;background:#2a4857;display:flex;flex-direction:column;justify-content:space-between;gap:10px}.pillar.accent{border-color:#9fc09d;background:#2f4e4b}.pillar-kicker{font:600 10px var(--mono);letter-spacing:1.3px;text-transform:uppercase;color:#ebd9a5}.pillar-title{font-size:16.5px;font-weight:650;color:#ffffff;margin:4px 0 6px;line-height:1.4}.pillar-body{font-size:12.5px;color:#d6e5e1;line-height:1.75;margin:0}.pillar-body b{color:#f6e6b8;font-weight:600}.pillar-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.pillar-chips span{font:11px var(--mono);padding:3px 8px;border-radius:4px;background:rgba(15,31,39,.45);border:1px solid rgba(255,255,255,.18);color:#e6f2ef}.flow-arrow{display:grid;place-items:center;color:#d5dfb8;font-size:22px}.diagram-caption{font-size:12px;color:#d0ded9;border-top:1px solid #4e6974;padding-top:13px}
+.part-banner{margin:54px 0 6px;padding:18px 22px;border-radius:9px;background:linear-gradient(90deg,#e7f1ed 0%,#f5f4ef 100%);border-left:4px solid var(--teal);display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap}.part-banner.part2{background:linear-gradient(90deg,#fbede3 0%,#f5f4ef 100%);border-left-color:var(--orange)}.part-banner .part-tag{font:600 11px var(--mono);letter-spacing:1.5px;text-transform:uppercase;color:var(--teal)}.part-banner.part2 .part-tag{color:var(--orange)}.part-banner h2{margin:4px 0 0;font-size:22px;font-weight:660;color:var(--ink);letter-spacing:-.4px}.part-banner p{margin:6px 0 0;font-size:13.5px;color:var(--muted);max-width:780px}
+.section{padding-top:38px;margin-top:8px;border-top:1px solid var(--line)}.part-banner+.section{border-top:0;padding-top:26px}.section-head{display:flex;gap:16px;align-items:baseline;margin-bottom:15px}.section-no{font:13px var(--mono);color:var(--orange);flex-shrink:0}.section h2{font-size:24px;font-weight:650;letter-spacing:-.5px;line-height:1.45;margin:0}.section h3{font-size:17.5px;font-weight:650;margin:25px 0 10px}p{margin:11px 0}strong{font-weight:650}.notice{padding:16px 20px;background:var(--light);border-left:3px solid var(--teal);margin:20px 0;font-size:14px}.notice.warm{background:var(--orange-bg);border-color:var(--orange)}.notice.blue{background:var(--blue-bg);border-color:var(--blue)}.notice p{margin:0}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:20px 0}.cards.two{grid-template-columns:repeat(2,minmax(0,1fr))}.card{border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:19px}.card .kicker{font-size:10px;color:var(--teal)}.card .kicker.warm{color:var(--orange)}.card h3{font-size:16px;margin:8px 0}.card p{font-size:13px;color:var(--muted);margin:0}.card .number{display:block;font:500 28px/1.35 var(--mono);color:var(--teal);margin:6px 0}.card .number.warm{color:var(--orange)}.caption{font-size:12px;color:var(--muted);line-height:1.85}.citation{font-size:12px;margin-top:10px}.table-wrap{overflow:auto;margin:18px 0;border:1px solid var(--line);border-radius:7px;background:var(--paper)}table{border-collapse:collapse;min-width:600px;width:100%;font-size:13px}th{text-align:left;background:#eaf0eb;color:var(--ink);font-weight:600;white-space:nowrap}th,td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}tbody tr:last-child td{border-bottom:0}td.num,th.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}tr.emphasis td{background:#fcf0e8}tr.good-row td{background:#edf6f2}.small-table table{min-width:480px}details{margin:16px 0;border:1px solid var(--line);border-radius:7px;background:var(--paper);padding:13px 18px}summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink)}details p,details li{font-size:13px}details pre{margin:12px 0 0}.evidence{display:inline-block;font:10px var(--mono);letter-spacing:.2px;padding:2px 7px;border-radius:3px;margin-right:7px;vertical-align:middle;background:var(--light);color:var(--teal)}.evidence.model{background:#e9edf4;color:#455e7a}.evidence.design{background:var(--orange-bg);color:#994627}code{font:12px/1.7 var(--mono);background:#e9ede7;color:#1e383d;padding:2px 5px;border-radius:3px;overflow-wrap:anywhere}.section h2 code,.section h3 code{font-size:.82em;line-height:1.4}pre{padding:18px;background:#233d45;color:#e8efe7;overflow:auto;border-radius:7px;font:12px/1.85 var(--mono)}pre code{font:inherit;background:transparent;padding:0;color:inherit;overflow-wrap:normal}.comparison{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:22px 0}.comparison>div{border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:19px}.comparison h3{font-size:16px;margin:0 0 12px}.steps{display:grid;gap:8px;font-size:13px}.step{border:1px solid var(--line);padding:9px 12px;border-radius:4px;background:var(--bg)}.step.good{background:var(--light);border-color:#c0d7ce}.step.bad{background:var(--orange-bg);border-color:#e8d0c1}.step small{display:block;color:var(--muted);font-size:11px}.step-arrow{text-align:center;font-size:14px;color:var(--muted);line-height:1}.lab{background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:22px;margin:22px 0}.lab-header{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:15px;flex-wrap:wrap}.lab-header h3{margin:0;font-size:17px}.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px}.controls select{background:white;border:1px solid #a3b8b1;color:var(--ink);border-radius:5px;padding:6px 9px}.controls input[type=range]{accent-color:var(--teal);width:155px}.controls output{font:600 16px var(--mono);color:var(--teal)}.switch{display:flex;gap:6px;flex-wrap:wrap}.switch button{font-size:12px;padding:6px 12px;border:1px solid var(--line);border-radius:5px;background:white;color:var(--muted)}.switch button[aria-pressed=true]{color:white;background:var(--teal);border-color:var(--teal)}.demo-groups{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:16px 0}.token-group{display:flex;gap:5px;border:1px dashed #839c93;padding:10px;border-radius:6px;flex-wrap:wrap}.token{display:grid;place-items:center;width:42px;height:36px;background:#deeee6;color:#216658;font:12px var(--mono);border-radius:4px}.token.owner-b{background:#e2eaf3;color:#3e5b79}.token.owner-c{background:#f7e8dc;color:#994627}.group-label{font-size:11px;color:var(--muted);margin:0 0 5px}.demo-explain{font-size:13px;min-height:46px}.plot-wrap{min-width:0;margin-top:15px}.plot{display:block;width:100%;height:auto;font-family:var(--sans);overflow:visible}.plot text{font-size:11px;fill:var(--muted)}.plot .grid{stroke:#dde3dd;stroke-width:1}.plot .series{fill:none;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:11px;margin-bottom:6px}.legend span:before{content:"";display:inline-block;width:19px;height:3px;background:var(--legend);vertical-align:middle;margin-right:6px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin:15px 0}.metric{padding:12px 14px;background:var(--bg);border-radius:5px}.metric .value{font:500 23px var(--mono);color:var(--teal)}.metric p{font-size:11px;color:var(--muted);margin:5px 0 0}.metric .value.warm{color:var(--orange)}.metric .value.blue{color:var(--blue)}.memory-bars{display:grid;gap:13px;margin:18px 0}.memory-row{display:grid;grid-template-columns:210px minmax(0,1fr) 84px;align-items:center;gap:13px;font-size:12px}.bar-track{height:17px;border-radius:3px;background:#e7ebe5;overflow:hidden}.bar-fill{height:100%;background:var(--orange);width:31.25%;transition:width .2s}.bar-fill.new{background:var(--teal);width:6.25%}.bar-fill.blue{background:var(--blue);width:6.25%}.bar-fill.danger{background:#a6382b;width:100%}.memory-row output{font:12px var(--mono);text-align:right}.capacity{font-size:11px;text-align:right;color:var(--muted)}.formula{font:15.5px/1.8 var(--mono);background:var(--light);padding:16px 20px;border-radius:5px;overflow-wrap:anywhere;margin:16px 0}.checklist{padding-left:21px}.checklist li{padding:4px 0}.checklist li::marker{color:var(--teal)}.roadmap{counter-reset:phase;display:grid;gap:12px;margin:20px 0}.phase{display:grid;grid-template-columns:38px 1fr;gap:12px;padding:15px 18px;background:var(--paper);border:1px solid var(--line);border-radius:6px}.phase:before{counter-increment:phase;content:counter(phase,decimal-leading-zero);font:15px var(--mono);color:var(--orange);padding-top:2px}.phase h3{font-size:15px;margin:0}.phase p{font-size:13px;color:var(--muted);margin:5px 0 0}.sources{padding-left:22px}.sources li{font-size:13px;padding:6px 0}.sources small{display:block;color:var(--muted);font-size:11px;margin-top:2px}.footer{margin-top:42px;border-top:1px solid var(--line);padding:24px 0 35px;display:flex;justify-content:space-between;gap:20px;color:var(--muted);font-size:12px}.footer a{text-decoration:none}
+@media(max-width:1100px){.shell{grid-template-columns:176px minmax(0,1fr);gap:26px;padding:32px 28px 0}h1{font-size:29px}.cards{gap:10px}.card{padding:16px}.metrics{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:850px){.shell{display:block;padding:25px 24px 0}.rail{position:static;margin-bottom:28px;max-height:none}.rail-label,.rail-note,.rail-part{display:none}.rail nav{display:flex;overflow:auto;gap:7px;padding-bottom:8px}.rail nav a{white-space:nowrap;border:1px solid var(--line);border-radius:4px;padding:6px 10px;background:var(--paper)}.rail nav b{margin-right:6px}.two-pillars{grid-template-columns:1fr;gap:10px}.flow-arrow{transform:rotate(90deg)}.model-name{font-size:46px}.masthead{padding:0 24px}}
+@media(max-width:570px){body{font-size:14px}.shell{padding:22px 18px 0}.masthead{padding:0 18px;height:58px}.masthead .edition{font-size:9px}.model-name{font-size:36px;letter-spacing:-1.4px}h1{font-size:23px}.lead{font-size:15px}.hero-diagram{padding:18px}.cards,.cards.two,.comparison{grid-template-columns:1fr;gap:12px}.metrics{grid-template-columns:repeat(2,1fr);gap:8px}.memory-row{grid-template-columns:1fr 70px;gap:6px}.memory-row>span{grid-column:1/-1}.footer{display:block}.footer a{display:block;margin-bottom:10px}th,td{padding:10px 12px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}@media print{.rail,.skip,.controls,.switch{display:none!important}body{background:white;font-size:11px}.shell{display:block;padding:0}.masthead{padding:0}.hero-diagram{-webkit-print-color-adjust:exact;print-color-adjust:exact}.card,.notice,.lab,.table-wrap,.phase{break-inside:avoid}a{color:inherit}}
 </style>
 </head>
 <body>
 <a class="skip" href="#main">跳到正文</a>
-<header class="masthead"><a href="../../../index.html">← Xuanwen / Notes</a><span class="edition">模型部署 · ARCHITECTURE &amp; TRADE-OFF NOTE</span></header>
+<header class="masthead"><a href="../../../index.html">← Xuanwen / Notes</a><span class="edition">模型部署 · ARCHITECTURE DESIGN NOTE</span></header>
 <div class="shell">
 <aside class="rail" aria-label="文章目录">
   <p class="rail-label">GLM5.3FLASH / MOE</p>
   <nav>
-    <a href="#thesis"><b>01</b>为何合组：权重流量账本</a>
-    <a href="#baseline"><b>02</b>旧窗口为何掉速</a>
-    <a href="#gpu"><b>03</b>NVIDIA GPU 调研</a>
-    <a href="#separate"><b>04</b>三范围解耦与方案演进</a>
-    <a href="#abi"><b>05</b>FP8 直读与 Parity Sidecar</a>
-    <a href="#m6-bucketing"><b>06</b>Routed M6 分桶与双槽护栏</a>
-    <a href="#model"><b>07</b>42 层权重流量与组数实验</a>
-    <a href="#reduce-stream"><b>08</b>Reduce 流式重构与硬件律</a>
-    <a href="#sram"><b>09</b>512 KiB SRAM 与编译协同</a>
-    <a href="#choices"><b>10</b>软硬件取舍与否定路线</a>
-    <a href="#validation"><b>11</b>验收口径与后续方向</a>
-    <a href="#sources"><b>12</b>来源与证据边界</a>
+    <div class="rail-part">Part I · 打破窗口做全 Batch 合组</div>
+    <a href="#baseline"><b>01</b>旧窗口为何 BS40 掉速</a>
+    <a href="#gpu"><b>02</b>NVIDIA 228 KB 如何合并</a>
+    <a href="#abi"><b>03</b>Zeus 全 Batch 方案与演进</a>
+    <div class="rail-part">Part II · Zeus 合并策略与硬件取舍</div>
+    <a href="#thesis"><b>04</b>3D-DRAM 直连：为何不能照搬 CUDA</a>
+    <a href="#m6-bucketing"><b>05</b>M6/M4/M2 合并策略与 L2 边界</a>
+    <a href="#model"><b>06</b>42 层权重流量与组数收益</a>
+    <a href="#reduce-stream"><b>07</b>Reduce 流式闭环与取舍总表</a>
+    <a href="#sources"><b>08</b>落地边界与调研来源</a>
   </nav>
-  <p class="rail-note"><strong>全局决定谁一起算，<br>片上只留正在算的。</strong>本版从 2026-11-11 的早期 M4/BF16 草案升级为 2026-12-02 已落地演进后的全链路策略与软硬件取舍复盘。</p>
+  <p class="rail-note"><strong>两大命题：</strong>① 先让合组范围跳出 512 KiB SRAM（学 GPU 三范围解耦）；② 再按 3D-DRAM 直连 PE 与 512 KiB 双槽上限，精准确定 M 与全链流水。</p>
 </aside>
+
 <main id="main">
 <div class="hero">
-  <div class="eyebrow">模型部署 / 架构策略与软硬件取舍</div>
-  <h1><span class="model-name">GLM5.3Flash</span><span class="title-separator">- </span>大 batch MoE 合组与流水策略：<br>NVIDIA 调研、M6 分桶与软硬件取舍</h1>
-  <p class="lead">为什么大 batch MoE 吞吐本该随 BS 上升、旧方案却在 BS40 跳水并在 BS128 原地踏步？核心不是“多挪几条指令”，而是<strong>让单次 6 MiB 专家权重读取服务更多 token</strong>，同时把<strong>全局路由索引、片上激活工作集、硬件 PE 计算块</strong>拆成三个独立受控的范围。本文保留 2026-11-11 的 NVIDIA GPU 调研，并系统更新已经演进落地的 FP8 线缆直读、<code>parity_masks</code> sidecar、Routed <strong>M6/M4/M2</strong> 分桶与 Reduce <strong><code>ring4</code></strong> 流式重构背后的软硬件取舍。</p>
+  <div class="eyebrow">模型部署 / 架构调研与方案设计</div>
+  <h1><span class="model-name">GLM5.3Flash</span><span class="title-separator">- </span>大 batch MoE 方案设计：<br>全 Batch 全局合组调研与 Zeus 合并策略取舍</h1>
+  <p class="lead">围绕 GLM-5.3-Flash（BS16 → BS128）大 batch MoE 吞吐优化，本设计报告聚焦<strong>两个前后递进的核心架构问题</strong>：<strong>第一</strong>，SM 的 shared memory 只有 228 KB，NVIDIA GPU 为什么能跨全 batch 合并专家，而我们旧方案却被 512 KiB 窗口卡死？<strong>第二</strong>，实现全 batch 可见之后，为什么 Zeus <strong>不能像 CUDA 一样无脑把同一专家全部往大合并</strong>——3D-DRAM 直连 PE 使 <strong>M=4 就已算存平衡</strong>，再往上合必须精确权衡权重流量收益、512 KiB L2 上限以及 DT/搬运/同步成本。</p>
   <div class="meta">
-    <span class="tag">2026-11-11 创建</span>
-    <span class="tag verified">2026-12-02 策略更新</span>
+    <span class="tag">2026-11-11 初版</span>
+    <span class="tag verified">2026-12-02 方案重构与演进更新</span>
     <span class="tag">BS16 → BS128 · 42 MoE Layers</span>
-    <span class="tag info">定位：策略与软硬件取舍（不含最新全量榜单刷新）</span>
+    <span class="tag info">定位：策略与软硬件取舍（吞吐跑分页暂不刷新）</span>
   </div>
-  <div class="hero-diagram" role="img" aria-label="演进后的三段式全链路架构：源端 Router 融合本地 Shared 并发布 FP8 hidden 与纯 VP 生成的 parity_masks；接收端 Routed 从外存直读 M 行 FP8 并按 M6/M4/M2 双槽流水执行；Reduce 固定将 Shared 绑在 Core 0，非 Shared 用 4-buffer ring4 3-token-ahead 流式归并。">
-    <div class="diagram-top"><span>演进后的全链路结构 · 降低权重流量 × 有界 L2 工作集 × 无清管流水</span><span>FP8 WIRE / M6 BUCKET / RING4 REDUCE</span></div>
-    <div class="architecture">
-      <div class="box">
+
+  <div class="hero-diagram" role="img" aria-label="两段式架构设计总览：第一部分解决打破窗口、实现全 batch 可见；第二部分基于 3D-DRAM 直连 PE 与 512 KiB 约束，确定 M6/M4/M2 合组策略与全链流水。">
+    <div class="diagram-top"><span>方案总览 · 两个独立层次的架构问题，分别给出软硬件解法</span><span>PART I: GLOBAL SCOPE → PART II: ZEUS GROUPING</span></div>
+    <div class="two-pillars">
+      <div class="pillar">
         <div>
-          <strong>1. Router + Shared（源端）</strong>
-          <small>本地 BF16 算 Shared；wire 直发 <strong>FP8 hidden</strong>（4 KB/行）与纯 VP 生成的 <strong><code>parity_masks</code></strong>（仅 T&gt;32），拆半隐藏在 Shared PE 窗口内。</small>
+          <div class="pillar-kicker">Part I · 解决“看不到全 Batch”</div>
+          <div class="pillar-title">打破 512 KiB 窗口，实现全局专家合组</div>
+          <p class="pillar-body">借鉴 NVIDIA GPU <b>228 KB shared memory 仍能全局合并</b>的核心原则——将<b>全局索引、片上工作集、单次计算块</b>拆开。Zeus 演进为：源端直发 <code>FP8 hidden</code>（线缆省 46%）+ 纯 VP 生成 <code>parity_masks</code>，Routed 外存按需直读，彻底消灭窗口切分。</p>
         </div>
-        <div class="tokens" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="pillar-chips"><span>全局看见 BS128</span><span>FP8 线缆直读</span><span>纯 VP parity_masks</span></div>
       </div>
       <div class="flow-arrow" aria-hidden="true">→</div>
-      <div class="box accent">
+      <div class="pillar accent">
         <div>
-          <strong>2. Routed（全局 M6/M4/M2）</strong>
-          <small><code>DIRECT_FP8</code> 按需直读 M 行不落盘；BS≤48 用 M4/M2/M1，<strong>BS≥56 切 M6/M4/M2</strong>，双槽交错 Gate0/Load1/Up0，slot_mask 藏在 Down PE 后。</small>
+          <div class="pillar-kicker">Part II · 解决“在 Zeus 上怎么合并最优”</div>
+          <div class="pillar-title">按 3D-DRAM 直连 PE 特性定 M 与流水</div>
+          <p class="pillar-body">Zeus3 权重由 3D-DRAM 直连 PE（2.14 TB/s），<b>M=4 即达算存平衡</b>，与 GPU 截然不同；上限来得极快（512 KiB 双槽 L2 + DT/padding/同步代价）。最终确立 <b>BS≤48 用 M4、BS≥56 切 M6/M4/M2、止步 M6 不上 M8</b>，并配套 Reduce 流式重构拉平全链。</p>
         </div>
-        <div class="tokens" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-      </div>
-      <div class="flow-arrow" aria-hidden="true">→</div>
-      <div class="box">
-        <div>
-          <strong>3. Reduce（<code>STREAM_DP16</code>）</strong>
-          <small>半批 8-owner 元数据；<code>SWAP_CORES</code> 把 Shared 绑死 Core 0；Shared/非 Shared 静态拆相保 L2 ≤ 460 KiB；<strong><code>ring4</code></strong> 3-token 预取 + 末槽融合 BF16。</small>
-        </div>
-        <div class="tokens" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="pillar-chips"><span>M=4 算存平衡</span><span>BS≥56 切 M6/M4/M2</span><span>权重流量 −44%</span><span>Reduce 流式闭环</span></div>
       </div>
     </div>
-    <div class="diagram-caption">所有改动围绕同一个物理目标：用更大合组摊薄 6 MiB/专家的 Weight DRAM 读流量，同时守住 Zeus3 512 KiB L2、<code>InjectSync</code> 异步依赖与 4 KiB I-cache 窗口三条硬件边界。</div>
+    <div class="diagram-caption">阅读指引：<strong>Part I（§01–§03）</strong>回答“为什么必须做全 batch 合并、GPU 怎么做、Zeus ABI 怎么演进”；<strong>Part II（§04–§08）</strong>回答“Zeus 硬件下为什么这么合并、M 选多大最划算、软硬件取舍和否定路线是什么”。</div>
+  </div>
+</div>
+
+<!-- ==================== PART I ==================== -->
+<div class="part-banner" id="part1">
+  <div>
+    <div class="part-tag">Part I · 打破片上容量瓶颈</div>
+    <h2>第一部分：从窗口切分到全 Batch 全局合组（NVIDIA GPU 调研与 Zeus 演进）</h2>
+    <p>先解决“合组范围被片上容量锁死”的结构性矛盾：复盘旧方案 BS40 跳水的原因，对照 NVIDIA GPU 如何在仅 228 KB shared memory 下做全 batch 合并，并说明 Zeus 的全局索引与 FP8 直读 ABI 如何演进落地。</p>
+  </div>
+</div>
+
+<section class="section" id="baseline">
+  <div class="section-head"><span class="section-no">01</span><h2>问题起点：旧窗口方案为什么在 BS40 掉速、BS128 原地踏步？</h2></div>
+  <p>GLM-5.3-Flash 当前采用 4 card / 16 rank（<code>DP4 × TP4</code>，<code>EP4 × 72</code> 物理专家，每 core 负责 36 专家，<code>H=4096</code>，单 TP 分片 <code>I=512</code>，<code>TopK=8</code>，FP8 权重）。每唤醒一次某个专家的完整 FFN（Gate 2 MiB + Up 2 MiB + Down 2 MiB），权重通路就必须固定读取 <strong>6.0 MiB</strong>。大 batch 本应让更多命中同一专家的 token 共享这 6.0 MiB 权重，从而拉升吞吐。</p>
+  <p>但旧版 Routed 把<strong>“识别专家”“缓存激活”“组成 M1/M2/M4”</strong>绑死在同一个片上窗口里。由于 Zeus3 每核软件管理 L2 仅 <strong>512 KiB</strong>，单放整批 FP8 <code>[T, 4096]</code> 激活在 BS32 / BS40 / BS128 就分别占 <strong>128 / 160 / 512 KiB</strong>，迫使旧实现把 BS40 切为 <strong>24 + 16</strong> 两窗、BS72 切为 <strong>32 + 32 + 8</strong> 三窗、BS128 切为 <strong>4 × 32</strong> 四窗。</p>
+  <p><strong>后果是毁灭性的：窗口边界把同一专家硬生生切开，迫使 Weight DRAM 反复重读同一份 6.0 MiB 权重。</strong>按全部 42 层真实路由（<code>train00/step017</code>）统计，BS32 → BS40 单 token 权重读流量非但没降，反而从 <code>21.83</code> <strong>逆涨到 <code>24.87 MiB/tok</code>（+13.9%）</strong>；到了 BS128（4×32）也仍卡在 <code>21.72 MiB/tok</code>——batch 放大 4 倍，单 token 权重读量几乎纹丝不动（仅省 0.5%）。</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>总 BS · 4 card</th><th>旧窗口切法</th><th class="num">42 层均权重流量<br>MiB / token</th><th class="num">2026-11-09 归档 Routed<br>tokens/s/card</th><th class="num">2026-11-09 归档整体 MoE<br>tokens/s/card</th></tr></thead>
+    <tbody>
+      <tr><td>32</td><td>1 × 32（单窗，无切分）</td><td class="num">21.83</td><td class="num">1,873.87</td><td class="num">1,063.44</td></tr>
+      <tr class="emphasis"><td>40</td><td>24 + 16（首现跨窗切分）</td><td class="num">24.87 (+13.9%)</td><td class="num">1,627.88 (−13.13%)</td><td class="num">976.32 (−8.19%)</td></tr>
+      <tr><td>128</td><td>4 × 32（四窗独立重扫）</td><td class="num">21.72 (−0.5%)</td><td class="num">1,908.29 (+1.84%)</td><td class="num">1,113.64 (+4.72%)</td></tr>
+    </tbody>
+  </table></div>
+  <p class="caption">右侧为 2026-11-09 固定自动 PE 基线快照（<a href="../../../models/glm53-flash/versions/20261109-0d68686a/data/benchmark.json">benchmark.json</a>），用以定位旧架构瓶颈。说明：Zeus 的 512 KiB L2 并非专家权重缓存（权重走独立的 Weight DRAM → WL1 → PE 路径），窗口切分伤的是<strong>权重遍历次数</strong>和<strong>窗口边界清管</strong>。</p>
+</section>
+
+<section class="section" id="gpu">
+  <div class="section-head"><span class="section-no">02</span><h2>NVIDIA GPU 调研：只有 228 KB shared memory，为什么也能全 Batch 合并？</h2></div>
+  <p>先回答一个最关键的对比问题：<strong>NVIDIA Hopper 每个 SM 的 shared memory 只有 228 KB（单 thread block 上限 227 KB）——甚至比 Zeus3 的 512 KiB L2 还小一半多</strong>，大 batch 的全部激活同样塞不进去。那 GPU 为什么能把成百上千个 token 按专家全局合并？</p>
+  <div class="notice"><p><strong>核心答案：全局路由索引、片上激活工作集、单次矩阵计算 Tile，在 GPU 上是三个彻底解耦的范围。</strong>完整输入与全 batch 路由留在设备显存（global memory）；SM 侧只根据全局索引按需领取当前正在算的一小块 tile 进 shared memory，并用 TMA 等异步搬运把“读下一块”与“算当前块”重叠。<a href="https://docs.nvidia.com/cuda/hopper-tuning-guide/index.html">[Hopper Tuning Guide]</a></p></div>
+
+  <div class="comparison">
+    <div><h3>全局层（Global Memory）：决定“谁属于谁”</h3><div class="steps">
+      <div class="step">TopK expert IDs / routing weights<small>整个参与批次的路由关系，驻留外存</small></div><div class="step-arrow" aria-hidden="true">↓</div>
+      <div class="step">分组索引或 expert-major rows<small>按专家计数、定位有效范围，保留回写映射</small></div><div class="step-arrow" aria-hidden="true">↓</div>
+      <div class="step good">Grouped GEMM 任务队列<small>一个专家可跨全 batch 合并并切分为多个计算 tile</small></div>
+    </div></div>
+    <div><h3>SM 层（228 KB Shared Memory）：只放“正在算什么”</h3><div class="steps">
+      <div class="step">从全局任务队列领取一个计算 tile<small>单次 tile 的 M 独立于整个 batch 的大小</small></div><div class="step-arrow" aria-hidden="true">↓</div>
+      <div class="step good">shared memory / 寄存器有界双缓冲<small>当前 tile 计算，下一 tile 异步供数</small></div><div class="step-arrow" aria-hidden="true">↓</div>
+      <div class="step">写回结果，消费下一个 tile<small>全局合组范围完全不受单 SM 228 KB 容量限制</small></div>
+    </div></div>
+  </div>
+
+  <h3>一个容量算例：1 MiB 输入，不需要 1 MiB shared memory</h3>
+  <p>以 BF16 <code>[128, 4096]</code> 输入为例，整批激活占 <strong>1 MiB</strong>（远超 228 KB）。若某个专家有足够多的命中行，示意选 <code>M_tile=64, N_tile=128, K_tile=128</code>，SM 沿 K 维每次只搬 A、B 的一个 K 片段进入 shared memory：</p>
+  <div class="table-wrap small-table"><table><thead><tr><th>示意片上分块</th><th>计算</th><th class="num">容量</th></tr></thead><tbody>
+    <tr><td>A：当前 64 行激活片段</td><td>64 × 128 × 2 bytes</td><td class="num">16 KiB</td></tr>
+    <tr><td>B：当前专家权重片段</td><td>128 × 128 × 2 bytes</td><td class="num">32 KiB</td></tr>
+    <tr><td>A + B 双缓冲（计算与加载重叠）</td><td>2 × (16 + 32) KiB</td><td class="num"><strong>96 KiB</strong>（远小于 227 KB）</td></tr>
+    <tr><td>C：FP32 累加结果</td><td>64 × 128 × 4 bytes，分散在寄存器累加器中</td><td class="num">32 KiB</td></tr>
+  </tbody></table></div>
+  <p>沿 K 维遍历 32 段即完成这块输出——<strong>每一小段权重 B 同时服务 64 行激活 A</strong>，整 batch 激活和完整权重始终留在 global memory。这就是为什么 228 KB shared memory 照样能支撑全局大 batch 合并（以上为基于 <a href="https://docs.nvidia.com/cutlass/latest/media/docs/cpp/efficient_gemm.html">CUTLASS Efficient GEMM</a> 的原理算例，真实配置还受 MMA 形状、barrier 与寄存器配额约束）。</p>
+
+  <h3>NVIDIA 生态五大公开实现的可迁移机制</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>公开实现</th><th>可核对的核心机制</th><th>对 Zeus 的启发与边界</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://github.com/vllm-project/vllm/blob/main/vllm/model_executor/layers/fused_moe/moe_align_block_size.py">vLLM · MoE alignment</a></td><td>生成 <code>sorted_token_ids</code>、每 block 的 <code>expert_ids</code>、padding 后总数及可选 <code>scatter_idx</code>。</td><td>先排 token 引用、再按组读激活，不要求全量 hidden 常驻片上。</td></tr>
+      <tr><td><a href="https://docs.nvidia.com/cutlass/latest/media/docs/cpp/grouped_scheduler.html">CUTLASS · grouped scheduler</a></td><td>persistent thread block 遍历多个专家的 tile，动态领取下一任务。</td><td>专家全集可以很大，执行槽位必须有界定死。</td></tr>
+      <tr><td><a href="https://docs.nvidia.com/cutlass/latest/media/docs/cpp/efficient_gemm.html">CUTLASS · GEMM pipeline</a></td><td>shared memory 与寄存器双缓冲，让加载与当前计算交叠。</td><td>流水重叠依赖真实的异步完成边界，不能提前 load 后立刻同步等待。</td></tr>
+      <tr><td><a href="https://github.com/deepseek-ai/DeepGEMM#interfaces">DeepGEMM · grouped GEMM</a></td><td>contiguous 布局拼接对齐各专家 M 段；masked 布局在 decode 由设备 mask 指定有效行。</td><td>动态路由计数可以全程留在设备侧，无需每步回 Host 同步。</td></tr>
+      <tr><td><a href="https://github.com/deepseek-ai/DeepEP#example-use-in-model-training-and-inference">DeepEP · dispatch / combine</a></td><td>dispatch 生成 expanded layout，无 CPU 同步模式固定容量 + 设备计数，combine 保留映射。</td><td><strong>通信载荷本身就是 GEMM 输入 ABI</strong>，索引布局与通信流量必须统筹设计。</td></tr>
+    </tbody>
+  </table></div>
+  <p class="caption">关键判断：我们可以直接迁移 GPU 的<strong>“三范围解耦”架构原则</strong>，但<strong>不能照搬它的具体实现</strong>——GPU 依赖大量 warp 并行、硬件 L2 cache 与低开销原子 prefix-sum/scatter，而在 Zeus 上照搬这些原语会撞上 CT 串行与 <code>L2MayAlias</code> 屏障。下一节说明 Zeus 如何结合自身架构落地全 batch 合组。</p>
+</section>
+
+<section class="section" id="abi">
+  <div class="section-head"><span class="section-no">03</span><h2>Zeus 全 Batch 合组方案：从早期 BF16 草案到 FP8 直读 + <code>parity_masks</code></h2></div>
+  <p id="separate">遵循 GPU 的解耦原则，我们把 Zeus MoE 的三个范围彻底拆开：<strong>路由可见范围</strong>扩大至全 batch（16 个 owner、支持到 BS128），<strong>激活驻留范围</strong>有界锁定为当前/下一计算槽，<strong>单次 PE 的 M</strong> 独立按硬件最优选择（见 Part II）。在从 2026-11-11 初版草案推进到当前落地的过程中，接口与合组前链路发生了两项关键升级：</p>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>设计环节</th><th>2026-11-11 初版草案</th><th>当前落地演进方案</th><th>为什么换（解决什么痛点）</th></tr></thead>
+    <tbody>
+      <tr class="good-row"><td><strong>线缆激活格式与读法</strong></td><td>线缆发 <strong>BF16 hidden</strong>（8 KB/行）；Routed 对 T&gt;32 先读全批转 FP8 落盘，再按组读回</td><td>本地保留 BF16 给 Shared，线缆直接发 <strong>FP8 hidden</strong>（4 KB/行）；Routed <code>DIRECT_FP8</code> <strong>直接从外存按需读 M 行</strong></td><td>Shared DP16 只在本地用 BF16，跨卡只有 FP8 Routed 消费；直发 FP8 让总 wire 载荷直降 <strong>46%</strong>，同时消灭整批 DRAM staging 写+读与重复量化。</td></tr>
+      <tr class="good-row"><td><strong>路由索引 Sidecar</strong></td><td>所有 BS 附带 <code>expert_masks</code>；源端用 8 次 CT 间接 <code>scatter</code> 写入</td><td><strong>仅 <code>T &gt; 32</code> 附带 <code>parity_masks</code></strong>（按奇偶核分半排布）；源端改用 <strong>纯 VP <code>(320, 8)</code> 精确匹配</strong> 生成</td><td>① <code>T≤32</code> 单窗即全批，无需 sidecar；② 8 次 CT 间接 scatter 会触发 <code>InjectSync</code> 保守 <code>L2MayAlias</code>，把并行飞行的 Shared Down PE 强行拦停，纯 VP 匹配彻底实现零阻塞重叠。</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="table-wrap small-table"><table>
+    <thead><tr><th>总 BS</th><th class="num">每 owner 容量 Q</th><th class="num">早期 BF16 + sidecar 草案</th><th class="num">现行 FP8 + <code>parity_masks</code></th><th class="num">Gathered Wire 变化</th><th class="num">每核读取 sidecar</th></tr></thead>
+    <tbody>
+      <tr><td>32</td><td class="num">2</td><td class="num">277.50 KiB</td><td class="num">129.50 KiB（无 sidecar）</td><td class="num"><strong>−53.3%</strong></td><td class="num">0 KiB（激活直驻 SRAM）</td></tr>
+      <tr class="emphasis"><td>40</td><td class="num">3</td><td class="num">416.25 KiB</td><td class="num">224.25 KiB</td><td class="num"><strong>−46.1%</strong></td><td class="num">3.75 KiB</td></tr>
+      <tr><td>128</td><td class="num">8</td><td class="num">1,110.00 KiB</td><td class="num">598.00 KiB</td><td class="num"><strong>−46.1%</strong></td><td class="num">10.00 KiB</td></tr>
+    </tbody>
+  </table></div>
+  <p class="caption">数据契约：<code>T ≤ 32</code> 时整批 FP8 激活 ≤ 128 KiB，直接常驻 SRAM 零拷贝索引；<code>T &gt; 32</code> 时每核仅需 3.75–10 KiB 即可读齐本核 36 专家的全 batch 路由关系，且所有数值舍入、重复专家写回与 <code>changed_input_graph</code> 语义保持 100% 不变。Reduce 始终直接从 <code>ids</code> 还原本地掩码，不依赖 sidecar。</p>
+
+  <details><summary>展开技术附录：现行 DP16 Transport 布局与 Router 拆半隐藏机制</summary>
+    <pre><code>owner_block (shared_dp16 = True, HIDDEN_BYTES = 1):
+    hidden_fp8[Q, 4096]            # 4,096 B/row (Routed DIRECT_FP8 reads M rows on demand)
+  + router_weight_bf16[Q, 8]       #    16 B/row
+  + router_id_i32[Q, 8]            #    32 B/row
+  + parity_masks_bf16[Q, 320]      #   640 B/row, ONLY when T &gt; 32; core0=lanes 0..159, core1=lanes 160..319</code></pre>
+    <p>在融合本地 Shared 的 Router kernel 中，<code>parity_masks</code> 的纯 VP 匹配按 <code>ceil(ROUTE_ROWS / 2)</code> 拆为前半与后半：前半隐藏在 Shared Gate/Up PE 窗口内，后半隐藏在 Shared Down PE 窗口内，消除奇数行在 Down 前的 VP 阻塞；奇数 <code>T</code> 采用单层 <code>if pid==0 / else</code> 分发，避免顺序双 guard 触发额外分支平衡同步。</p>
+  </details>
+</section>
+
+<!-- ==================== PART II ==================== -->
+<div class="part-banner part2" id="part2">
+  <div>
+    <div class="part-tag">Part II · Zeus 专属合并策略与硬件取舍</div>
+    <h2>第二部分：做到全局可见后，Zeus 应该怎么合并？（为什么不能照搬 CUDA）</h2>
+    <p>打破窗口只是第一步。因为 Zeus3 采用 3D-DRAM 直连 PE，算存比与 NVIDIA GPU 截然不同——M=4 就已达到算存平衡，而且 512 KiB L2 容量与 DT/搬运/同步上限来得极快。这一部分给出 Zeus 上最核心的合并粒度（M）与全链流水取舍。</p>
   </div>
 </div>
 
 <section class="section" id="thesis">
-  <div class="section-head"><span class="section-no">01</span><h2>第一性原理：为什么要合组？Zeus3 的算力、带宽与权重流量账本</h2></div>
-  <p>在讨论任何 kernel 写法之前，先把 GLM-5.3-Flash 在 Zeus3 上的物理账算透。当前部署形态为 4 card / 16 rank（<code>DP4 × TP4</code>，<code>EP4 × 72</code> 物理专家，每 rank 2 core、每 core 36 专家），单层 MoE 维度为 <code>H = 4096</code>、单 TP 分片 <code>I = 512</code>、<code>TopK = 8</code>、专家权重为 FP8 per-projection 量化。</p>
-  <p>每唤醒一次某个专家的完整 FFN（<code>Gate</code> + <code>Up</code> + <code>Down</code>），权重通路上必须读完的字节数是<strong>固定常数</strong>：</p>
-  <div class="formula">单次专家调用权重读流量 = Gate [512×4096] (2 MiB) + Up [512×4096] (2 MiB) + Down [4096×512] (2 MiB) = <strong>6.0 MiB / group</strong></div>
-  <p>如果完全不合组（<code>M = 1</code>），每个 token 选中 8 个专家，每 token 就要撬动 <strong><code>8 × 6 = 48.0 MiB</code></strong> 的权重读取；BS128 一层 42 份之一的 MoE 就要从 Weight DRAM 读 <strong>6,144 MiB</strong>。batch 变大之所以能让 MoE 吞吐抬升，本质只有一个：<strong>多个命中同一专家的 token 合并到同一次 GEMM（M 行）里，让同一份 6.0 MiB 权重同时服务 M 个 token，使每 token 权重流量按 <code>1/M</code> 下降。</strong></p>
+  <div class="section-head"><span class="section-no">04</span><h2>架构本质差异：3D-DRAM 直连 PE——M=4 已算存平衡，上限来得极快</h2></div>
+  <p>在 CUDA / NVIDIA GPU 上，很多人会形成一种直觉：“既然全局可见了，那就把同一个专家的 16、32、64 个 token 尽量全并成一个大 GEMM 一次算完，越大越快。”<strong>这条经验在 Zeus3 上直接失效，原因在于两套硬件的算存比与存储层次完全不同：</strong></p>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>硬件维度</th><th>NVIDIA Hopper GPU（典型参考）</th><th>Zeus3（3D-DRAM 直连 PE）</th><th>对 MoE 合并策略的直接影响</th></tr></thead>
+    <tbody>
+      <tr><td><strong>权重通路与算存比</strong></td><td>HBM 带宽相对算力稀缺，FP8 算术强度平衡点高达 <strong>~150–300 FLOPs/Byte</strong></td><td><strong>3D-DRAM 直连 PE</strong>（单核 256 MC 约 <strong>2.14 TB/s</strong>），单个 16 KiB 权重块供数 <code>ts ≈ 3.4 ~ 3.8</code> 拍，PE 重放 M 行需 M 拍</td><td>GPU 合到 M=64/128 才接近算力顶；<strong>Zeus 在 M=4 就已经跨过 <code>ts</code> 达到算存平衡（MAC-Bound）</strong>！</td></tr>
+      <tr><td><strong>继续增大 M 的主要收益</strong></td><td>既省权重带宽、又能把低利用率 Tensor Core 拉满，双倍收益</td><td>M &gt; 4 后 PE 本身不再按 1/M 变快，收益主要来自：<strong>减少 6 MiB 权重重复读流量 + 摊薄每组固定启动/调度开销</strong></td><td>合大 M 依然有价值（省权重流量、减组数），但<strong>边际收益衰减远快于 GPU</strong>。</td></tr>
+      <tr class="emphasis"><td><strong>片上容量与上限速度</strong></td><td>海量寄存器 + 硬件 L2 Cache（数十 MB）兜底，M=64/128 可沿 K/N 细分不撞墙</td><td>每核仅 <strong>512 KiB 软件管理 L2</strong>（无硬件 L2 Cache 兜底），Routed 输出 <code>Down FP32 + BF16</code> 需驻留双槽</td><td><strong>撞墙极快！</strong>双槽 M6 核心张量已占 410 KiB，<strong>一上 M8（540 KiB）直接爆 L2</strong>，迫使双槽退化成单槽串行。</td></tr>
+      <tr><td><strong>额外软件/微架构成本</strong></td><td>warp 级硬件调度 + TMA 异步零拷贝掩盖</td><td><strong>DT 数据重排/搬运</strong>、<strong>高 M 尾块 padding 浪费</strong>、<strong>CT 位图解码</strong>与 <strong>同步/取指窗口开销</strong> 均显式计费</td><td>合并策略不能只看“少了几组”，必须在<strong>权重流量收益</strong>与<strong>L2 双槽/padding/DT 代价</strong>之间找精确平衡点。</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="formula">Zeus3 单权重块耗时：T_miniblock ≈ max(ts, M) cycles &nbsp;&nbsp;(ts ≈ 3.43 ~ 3.79 拍 / 16 KiB 块，见 <a href="../../hardware/2026-10-15-ldg-bandwidth-explained.html">LDG 2.14 TB/s 推导</a>)</div>
 
   <div class="cards">
-    <div class="card"><div class="kicker">WEIGHT TRAFFIC / ROUTE</div><span class="number">6.0 → 1.0 MiB</span><h3>单次权重读服务 6 倍行数</h3><p>M=1 为 6.0 MiB/route，M=2 为 3.0 MiB，M=4 为 1.5 MiB，M=6 降至 1.0 MiB（比 M=4 再省 33.3% 权重流量）。</p></div>
-    <div class="card"><div class="kicker">ZEUS3 PE ROOFLINE KNEE</div><span class="number">ts ≈ 3.4~3.8</span><h3>低于 M=4 是彻底 Weight-Bound</h3><p>WL1 供一个 16 KiB miniblock 需 <code>ts ≈ 3.43~3.79</code> 拍，PE 对 M 行重放 M 拍，单块耗时 <code>max(ts, M)</code>。</p></div>
-    <div class="card"><div class="kicker warm">PER-CORE L2 CEILING</div><span class="number warm">512 KiB</span><h3>决定了 M 的上限不是越大越好</h3><p>双槽 M6 峰值紧贴 ~450–490 KiB；上 M8 会撑爆 512 KiB L2，迫使编译器放弃双槽并退化为单槽串行。</p></div>
+    <div class="card"><div class="kicker">M = 1 vs M = 2（Weight-Bound）</div><span class="number">耗时几乎相等</span><h3>M=1 吃亏，M=2 白赚一倍吞吐</h3><p><code>max(ts, 1) ≈ max(ts, 2) ≈ 3.5–3.8</code> 拍。单次 PE 延时几乎一样，但 M=2 让单路由权重读从 6.0 降至 3.0 MiB——<strong>所以无需保留独立 M1 桶</strong>。</p></div>
+    <div class="card"><div class="kicker">M = 4（算存平衡拐点）</div><span class="number">1.5 MiB/route</span><h3>刚好打满 PE，但固定开销仍在</h3><p>M=4 跨过 <code>ts</code> 进入 MAC-Bound，权重流量较 M=1 降 75%。但在大 batch 下，每 4 行仍要重启一轮 3 条 PE 指令固定开销与调度。</p></div>
+    <div class="card"><div class="kicker warm">M = 6 vs M = 8（L2 悬崖）</div><span class="number warm">1.0 MiB · 410 KiB</span><h3>M=6 是 512 KiB 双槽天花板</h3><p>M=6 较 M=4 <strong>再降 33.3% 权重流量</strong>，摊薄固定开销且双槽（410 KiB）刚好放得进 512 KiB L2；M=8（540 KiB）直接爆 L2 失去双槽流水。</p></div>
+  </div>
+</section>
+
+<section class="section" id="m6-bucketing">
+  <div class="section-head"><span class="section-no">05</span><h2>Zeus 最优合并策略：为何选 <code>M6 / M4 / M2</code> 三桶、BS56 才切、止步 M6？</h2></div>
+  <p>把上面三条硬件规律（<code>M1≈M2</code>、<code>M=4</code> 算存平衡、<code>M=6</code> 紧贴 512 KiB 双槽上限）叠加到 GLM-5.3-Flash 全部 42 层的真实路由分布上，就能推导出非常干净的<strong>分档合并策略</strong>：</p>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>Batch 区间</th><th>合组策略与激活读法</th><th>为什么这样切分（数据 + 硬件依据）</th></tr></thead>
+    <tbody>
+      <tr><td><strong>BS 16 – 32</strong></td><td>整批 FP8 驻留 SRAM（≤128 KiB），无 sidecar，全局 <strong>M4 / M2 / M1</strong></td><td>单窗已覆盖全 batch，无需额外 sidecar；42 层活跃专家均命中仅 <strong>2.05–2.73 行</strong>，小批量高命中少，强开 M6 会产生 <strong>24%–33% padding 浪费</strong>。</td></tr>
+      <tr><td><strong>BS 40 – 48</strong></td><td>启用 <code>parity_masks</code> + <code>DIRECT_FP8</code> 外存直读，全局 <strong>M4 / M2 / M1</strong></td><td>打破原 24+16 窗口切分（立刻消除 BS40 跳水）；此时活跃专家均命中 <strong>3.14–3.48 行</strong>，M4 桶 padding 仅 4.4%、L2 余量充裕，综合性价比最高。</td></tr>
+      <tr class="good-row"><td><strong>BS 56 – 128</strong></td><td><code>parity_masks</code> + <code>DIRECT_FP8</code>，切换 <strong>M6 / M4 / M2 三桶</strong>（取消 M1 桶）</td><td>BS56 起命中 <code>c ≥ 5</code> 的 token 占比跨过 <strong>63.4%</strong>（BS128 达 <strong>80.1%</strong>，均命中 6.52 行），M6 将整层权重读流量再砍 <strong>14.4% → 21.6%</strong>，padding 降至 <strong>9.1%</strong>；把 <code>r=1</code> 折叠进 Weight-Bound 的 M2 桶（0 额外 PE 周期），直接砍掉 M1 桶循环与清管！</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>M6/M4/M2 三桶如何零额外组数覆盖任意命中数 <code>c</code>？</h3>
+  <p>对任意专家命中数 <code>c</code>（记 <code>q = c // 6</code>、<code>r = c % 6</code>），映射规则极其克制——每个专家最多只 pad 1 行，且绝不拆出多余尾组：</p>
+  <div class="table-wrap small-table"><table>
+    <thead><tr><th>余数 <code>r = c % 6</code></th><th>拆分方案</th><th class="num">最多 pad 行</th><th>软硬件取舍意图</th></tr></thead>
+    <tbody>
+      <tr><td><code>r = 0</code></td><td><code>q × M6</code></td><td class="num">0</td><td>满 M6，6 行均摊 6 MiB 权重（1.0 MiB/行）。</td></tr>
+      <tr><td><code>r = 1</code> 或 <code>2</code></td><td><code>1 × M2</code> + <code>q × M6</code></td><td class="num">1（仅 r=1）</td><td>利用 <code>M1 ≈ M2</code> 延时相同，消灭 M1 桶；M2 桶体积小，支持 3 路并发掩盖开销。</td></tr>
+      <tr><td><code>r = 3</code> 或 <code>4</code></td><td><code>1 × M4</code> + <code>q × M6</code></td><td class="num">1（仅 r=3）</td><td>落在算存平衡的 M4 桶（1.5 MiB/行），避免 pad 3 行进 M6 白算 MAC。</td></tr>
+      <tr class="good-row"><td><code>r = 5</code></td><td><code>(q + 1) × M6</code></td><td class="num">1</td><td>直接并入 M6 桶，省去独立 M5 桶与桶间清管，每行仅 1.2 MiB 权重。</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="lab" id="sram">
+    <div class="lab-header"><h3>为什么止步 M6 不上 M8？——单核 512 KiB L2 双槽工作集计算器</h3><div class="controls"><label for="memory-batch">总 BS</label><input id="memory-batch" type="range" min="16" max="128" step="8" value="128"><output id="memory-bs" for="memory-batch">128</output></div></div>
+    <div class="memory-bars">
+      <div class="memory-row"><span>若整批缓存 FP8 hidden</span><div class="bar-track"><div class="bar-fill" id="full-cache-bar"></div></div><output id="full-cache">512 KiB</output></div>
+      <div class="memory-row"><span>双槽 M4 核心工作集（含 masks）</span><div class="bar-track"><div class="bar-fill blue" id="m4-workset-bar"></div></div><output id="m4-workset">280 KiB</output></div>
+      <div class="memory-row"><span>双槽 M6 核心工作集（生产上限）</span><div class="bar-track"><div class="bar-fill new" id="m6-workset-bar"></div></div><output id="m6-workset">410 KiB</output></div>
+      <div class="memory-row"><span>假设双槽 M8 核心工作集</span><div class="bar-track"><div class="bar-fill danger" id="m8-workset-bar"></div></div><output id="m8-workset">540 KiB</output></div>
+    </div>
+    <div class="capacity">满刻度 = 512 KiB / core。仅计双槽 <code>2×(FP8 x + Gate/Up FP32 + FP8 act + Down FP32 + Down BF16) + 本核 FP32 masks</code>，尚未计入 VP/descriptor 临时缓冲。</div>
+    <div class="metrics" aria-live="polite">
+      <div class="metric"><div class="value" id="wire-fp8">598</div><p>现行 FP8 Wire / KiB</p></div>
+      <div class="metric"><div class="value warm" id="wire-old">1,110</div><p>旧 BF16 草案 Wire / KiB</p></div>
+      <div class="metric"><div class="value blue" id="sidecar-core">10</div><p>每核 sidecar 切片 / KiB</p></div>
+      <div class="metric"><div class="value" id="wire-save">−46.1%</div><p>Wire 载荷降幅</p></div>
+    </div>
+    <p class="caption">双槽 M6（410 KiB）在扣除 VP/descriptor 临时空间后刚好稳稳压在 512 KiB 之内；而双槽 M8 仅核心张量（其中 <code>Down FP32</code> 双槽就占 256 KiB、<code>Down BF16</code> 占 128 KiB）即达 <strong>540 KiB</strong>，必然迫使双槽塌陷回单槽串行；且从 42 层数据看，BS128 上 M6→M8 仅能再省 12.9% 组数（收益只有 M4→M6 的一半）。因此 <strong>M6 是当前硬件下的帕累托最优点</strong>。</p>
   </div>
 
-  <h3>为什么 Zeus3 的“高权重带宽、偏低计算访存比”依然强依赖合组？</h3>
-  <p><span class="evidence">RTL / 编译器建模</span>按 <a href="../../hardware/2026-10-15-ldg-bandwidth-explained.html">LDG 2.14 TB/s 带宽分析</a> 与编译器 <code>PeHWSpec / PeMinitileModel</code> 的 RTL 校准模型，一个 16 KiB 权重 miniblock（FP8 为 <code>128 × 128 × 1B</code>）经 Weight DRAM → WL1 送入 PE 的稳态供数周期为 <code>ts ≈ 3.43 ~ 3.79 cycles/miniblock</code>（随行跨度 <code>Cu</code> 变化；<code>k=2</code> 白名单下约 <code>3.03</code> 拍），同一 miniblock 在 PE 内连续重放 <code>M</code> 行激活需 <code>M</code> 拍，单 miniblock 执行时间近似满足：</p>
-  <div class="formula">T_miniblock ≈ max(ts, M) cycles &nbsp;&nbsp;(ts ≈ 3.43 ~ 3.79 cycles / 16 KiB miniblock)</div>
-  <div class="table-wrap"><table>
-    <thead><tr><th>单组行数 M</th><th class="num">单路由权重读量</th><th>PE 瓶颈区间</th><th>关键硬件含义（软硬件取舍的起点）</th></tr></thead>
-    <tbody>
-      <tr><td><strong>M = 1</strong></td><td class="num">6.00 MiB</td><td>极度 Weight-Bound（<code>1 &lt; ts</code>）</td><td>PE 超过 70% 的周期在等权重供数；每条 PE 指令还要付完整固定启动/drain（~82 拍）。</td></tr>
-      <tr><td><strong>M = 2</strong></td><td class="num">3.00 MiB</td><td>仍处 Weight-Bound（<code>2 &lt; ts</code>）</td><td><strong>单组 PE 耗时与 M=1 几乎完全相同</strong>，但权重流量腰斩、单 token 耗时近似减半——这是后期取消 M1 桶的直接物理依据。</td></tr>
-      <tr><td><strong>M = 4</strong></td><td class="num">1.50 MiB</td><td>刚跨拐点入 MAC-Bound（<code>4 &gt; ts</code>）</td><td>权重流与 MAC 首次对齐，较 M=1 降 75% 权重流量；但每 4 行仍要重启一轮 Gate/Up/Down 固定开销与调度。</td></tr>
-      <tr class="good-row"><td><strong>M = 6</strong></td><td class="num">1.00 MiB</td><td>稳态 MAC-Bound + 摊薄固定开销</td><td>较 M=4 <strong>再砍 33.3% 权重流量</strong>，摊薄 3 条 PE 指令固定延时、scale gather、CT 解码与 scatter，且双槽仍装得进 512 KiB L2。</td></tr>
-      <tr class="emphasis"><td><strong>M = 8</strong></td><td class="num">0.75 MiB</td><td>L2 撞墙 + 边际收益递减</td><td>双槽 <code>Down FP32 + Down BF16 + x</code> 即占 448 KiB，超 512 KiB 导致双槽塌陷；且 BS128 下 42 层专家均值仅 6.52 行，较 M6 仅再省 12.9% 组数。</td></tr>
-    </tbody>
-  </table></div>
-  <p class="caption">说明：上述“每 token 权重读量”衡量的是单 TP 分片（<code>I=512</code>）侧该次专家执行需读取的权重体积；实际权重路径吞吐还受 MC 行冲突与基址对齐影响（见 <a href="../../hardware/2026-11-13-glm53-moe-ldg-mc-row-alignment.html">LDG/MC 行冲突研究报告</a>，当前生产权重 pack 默认启用 1 MiB 基址对齐）。</p>
+  <details><summary>展开工程细节：双槽 M6 如何在 410–490 KiB 紧预算下守住零清管流水（含编译器协同）</summary>
+    <ul class="checklist">
+      <li><strong>Gate0 → Load x1 → Up0 显式地址隔离</strong>：趁 <code>x0</code> 还要喂给 <code>Up0</code>（物理 live）时加载 <code>x1</code>，强制向地址分配器注入 <code>x0 ≠ x1</code> 冲突边，同时让 Gate0/Up0 在 PE 队列无缝衔接。</li>
+      <li><strong><code>slot_mask</code> 延迟至 Down PE 后解析</strong>：PE 提交前只从 CT 位图取 <code>(valid, physical)</code>，把耗时 CT <code>gather(masks)</code> 推迟到两路 Down PE 均发射之后的飞行窗口内免费完成。</li>
+      <li><strong>奇数余数折叠进双槽循环（<code>lane1_ok</code>）</strong>：避免编译器为奇数尾组再实例化一套 <code>COUNT=1</code> 的大 SRAM 分配，消除退出双槽前的清管。</li>
+      <li><strong>启动分块建表（20+20 / 16+16+8）+ 精准编译 Flag</strong>：<code>T≥72</code> 分块建 <code>counts/info</code> 省 ~20–25 KiB 瞬态峰值；<code>direct_m6</code> 开启 <code>--enable-l2-stage-packing --enable-double-buffer</code>，同时关闭 <code>--l2-stage-packing-preserve-prefix</code>（否则钉死启动缓冲顶到 515–519 KiB 暴增 +45–48 条 <code>MAIL</code>）与 <code>--l2-loop-local-capacity-fallback</code>，并将 headroom 设为 <code>0</code>。</li>
+    </ul>
+  </details>
 </section>
 
-<section class="section" id="baseline">
-  <div class="section-head"><span class="section-no">02</span><h2>历史复盘：旧窗口合组为什么在 BS40 掉速、BS128 原地踏步？</h2></div>
-  <p><span class="evidence">2026-11-09 归档基线</span>在引入全局合组之前，Routed 的“窗口”同时承担<strong>识别专家、缓存整窗 FP8 激活、组成 M1/M2/M4</strong>三件事。由于每核软件管理 L2 只有 <strong>512 KiB</strong>，光整批缓存 <code>[T, 4096]</code> FP8 hidden 在 T32 / T40 / T128 就分别占掉 <strong>128 / 160 / 512 KiB</strong>，迫使旧实现把 BS40 切成 <strong>24 + 16</strong> 两窗、BS72 切成 <strong>32 + 32 + 8</strong> 三窗、BS128 切成 <strong>4 × 32</strong> 四窗。</p>
-  <p>每一道窗口边界不仅引入 <code>barrier()</code> 清管与重新扫描，更致命的是<strong>把本可合并的同一专家强行拆开重读 6 MiB 权重</strong>。按全部 42 层真实路由（<code>train00/step017</code>）统计，旧窗口合组在 BS32 的每 token 权重流量是 <code>21.83 MiB/tok</code>，到了 BS40 反而<strong>逆势跳涨到 <code>24.87 MiB/tok</code>（+13.9%）</strong>；一路扩到 BS128（4×32）后也还是 <code>21.72 MiB/tok</code>——batch 扩大 4 倍，单 token 权重流量几乎一动不动（仅降 0.5%）。</p>
-  <div class="table-wrap"><table>
-    <thead><tr><th>总 BS · 4 card</th><th>旧窗口切法</th><th class="num">旧方案 42 层均权重流量<br>MiB / token</th><th class="num">2026-11-09 归档 Routed<br>tokens/s/card</th><th class="num">2026-11-09 归档整体 MoE<br>tokens/s/card</th></tr></thead>
-    <tbody>
-      <tr><td>32</td><td>1 × 32（单窗）</td><td class="num">21.83</td><td class="num">1,873.87</td><td class="num">1,063.44</td></tr>
-      <tr class="emphasis"><td>40</td><td>24 + 16（首现跨窗切分）</td><td class="num">24.87 (+13.9%)</td><td class="num">1,627.88 (−13.13%)</td><td class="num">976.32 (−8.19%)</td></tr>
-      <tr><td>128</td><td>4 × 32（四次独立重扫）</td><td class="num">21.72 (−0.5%)</td><td class="num">1,908.29 (+1.84%)</td><td class="num">1,113.64 (+4.72%)</td></tr>
-    </tbody>
-  </table></div>
-  <p class="caption">右侧两列为 2026-11-09 固定自动 PE 归档快照（<a href="../../../models/glm53-flash/versions/20261109-0d68686a/data/benchmark.json">benchmark.json</a>），用以定位旧架构结构性缺陷；当前 PR 系列的最新全量测评数据由独立吞吐报告页 <a href="2026-11-02-moe-ffn-throughput.html">AF 分离最大 MoE FFN 吞吐评估</a> 维护（本文按要求专注策略与取舍，暂不刷新该吞吐页）。</p>
-  <div class="notice warm"><p><strong>这里的 L2 主要不是专家权重缓存。</strong>权重走独立 Weight DRAM → WL1 → PE 路径；大 batch 合组不是把权重留在 L2，而是减少对同一专家的重复唤醒次数。Zeus 的 512 KiB 软件管理 L2/SRAM 与 NVIDIA GPU 的硬件 L2 cache 也不是同一概念。</p></div>
-</section>
-
-<section class="section" id="gpu">
-  <div class="section-head"><span class="section-no">03</span><h2>NVIDIA GPU 调研：全局排队，片上分块执行</h2></div>
-  <p>Hopper 每个 SM 的 shared memory 只有官方标注的 <strong>228 KB</strong>，单 thread block 最大 <strong>227 KB</strong>。大 batch 的全部激活同样放不进去。GPU 将完整数据与索引保存在 global memory，SM 消费当前 tile；Hopper 的 TMA 等异步搬运机制帮助把供数与计算重叠。<a href="https://docs.nvidia.com/cuda/hopper-tuning-guide/index.html">[Hopper Tuning Guide]</a></p>
-  <div class="comparison">
-    <div><h3>全局层：保存“谁属于谁”</h3><div class="steps">
-      <div class="step">TopK expert IDs / routing weights<small>整个参与批次的路由，位于设备显存</small></div><div class="step-arrow" aria-hidden="true">↓</div>
-      <div class="step">分组索引或 expert-major rows<small>按专家计数、定位有效范围，保留回写映射</small></div><div class="step-arrow" aria-hidden="true">↓</div>
-      <div class="step good">Grouped GEMM 任务集合<small>一个专家可对应多个计算 tile</small></div>
-    </div></div>
-    <div><h3>SM 层：只保留“正在计算什么”</h3><div class="steps">
-      <div class="step">从全局任务中领取一个 tile<small>tile 的 M 不等于整个 batch 的 token 数</small></div><div class="step-arrow" aria-hidden="true">↓</div>
-      <div class="step good">shared memory / registers 有界缓存<small>当前 tile 计算，下一 tile 供数</small></div><div class="step-arrow" aria-hidden="true">↓</div>
-      <div class="step">写回，再消费下一个 tile<small>全局索引的大小不要求适配单 SM 容量</small></div>
-    </div></div>
-  </div>
-  <div class="table-wrap"><table>
-    <thead><tr><th>公开实现</th><th>可核对的机制</th><th>对 Zeus 的启发</th></tr></thead>
-    <tbody>
-      <tr><td><a href="https://github.com/vllm-project/vllm/blob/main/vllm/model_executor/layers/fused_moe/moe_align_block_size.py">vLLM · MoE alignment</a></td><td>产生 sorted_token_ids、每 block 的 expert_ids、padding 后数量及可选 scatter_idx。</td><td>先组织 token 引用；索引排序不要求全量 hidden 常驻片上，也不必先物理复制所有 hidden。</td></tr>
-      <tr><td><a href="https://docs.nvidia.com/cutlass/latest/media/docs/cpp/grouped_scheduler.html">CUTLASS · grouped scheduler</a></td><td>persistent thread block 遍历多个问题中的 tile，并计算下一个任务。</td><td>专家全集可以很大，执行槽位可以很小；调度单元和工作集分别定界。</td></tr>
-      <tr><td><a href="https://docs.nvidia.com/cutlass/latest/media/docs/cpp/efficient_gemm.html">CUTLASS · GEMM pipeline</a></td><td>shared-memory tile 和 register fragment 使用双缓冲，让加载与当前计算交叠。</td><td>流水依赖实际 producer / consumer 完成状态；提前 load 后立即等待仍会串行。</td></tr>
-      <tr><td><a href="https://github.com/deepseek-ai/DeepGEMM#interfaces">DeepGEMM · grouped GEMM</a></td><td>contiguous layout 把专家的 M 段拼接并对齐；masked layout 在 decode 中由设备 mask 指定有效部分。</td><td>动态路由数量可以留在设备侧，不必每轮回 CPU 再发起专家计算。</td></tr>
-      <tr><td><a href="https://github.com/deepseek-ai/DeepEP#example-use-in-model-training-and-inference">DeepEP · dispatch / combine</a></td><td>dispatch 可生成 expanded layout；无 CPU 同步模式使用固定容量与设备 expert 有效范围，combine 保留路由映射。</td><td>通信布局本身就是 GEMM 输入 ABI；布局准备、额外字节和通信都需要计费。</td></tr>
-    </tbody>
-  </table></div>
-  <p>这些实现共同提供了一个可迁移的设计原则：<strong>全局关系先明确，计算只搬当前需要的块。</strong>但 Zeus 的 VP/CT、DMA、PE 与 CUDA 的 warp、原子操作、硬件 L2 cache 及 TMA 差异极大——在 Zeus 上照搬 GPU 的全局 prefix-sum + 动态 atomic scatter，反而会因为 CT 串行和 <code>L2MayAlias</code> 屏障损失惨重。因此我们沿用“三范围解耦”的原则，再针对 Zeus3 的硬件特征重新设计索引格式、分桶与流水。</p>
-  <h3>一个容量算例：1 MiB 输入，不需要 1 MiB shared memory</h3>
-  <p>以 BF16 的 <code>[128,4096]</code> 输入为例，完整输入是 1 MiB。若某个专家有足够行，示意地选 <code>M_tile=64, N_tile=128, K_tile=128</code>，一次只搬 A、B 的一个 K 段：</p>
-  <div class="table-wrap small-table"><table><thead><tr><th>示意 tile</th><th>计算</th><th class="num">容量</th></tr></thead><tbody>
-    <tr><td>A：当前 64 行输入片段</td><td>64 × 128 × 2 bytes</td><td class="num">16 KiB</td></tr>
-    <tr><td>B：当前专家权重片段</td><td>128 × 128 × 2 bytes</td><td class="num">32 KiB</td></tr>
-    <tr><td>A + B 双缓冲</td><td>2 × (16 + 32) KiB</td><td class="num">96 KiB</td></tr>
-    <tr><td>C：FP32 累加结果</td><td>64 × 128 × 4 bytes，分散在寄存器等累加资源中</td><td class="num">32 KiB</td></tr>
-  </tbody></table></div>
-  <p>沿 K 维遍历 32 段，完成这一块输出；其它 M/N 块继续调度。<strong>当前 B tile 同时服务这 64 行 A</strong>，形成权重复用；整 batch 与完整权重仍留在 global memory。这是基于分块 GEMM 的容量推导，不是某个实际 CUTLASS 配置或 occupancy 保证；真实 kernel 还受 MMA 形状、布局、barrier、epilogue 与寄存器限额约束。</p>
-  <p class="citation">分块与流水机制依据：<a href="https://docs.nvidia.com/cutlass/latest/media/docs/cpp/efficient_gemm.html">CUTLASS · Efficient GEMM</a>；上表形状与容量为本文示意计算。</p>
-  <h3>大 batch 为什么有帮助，又为什么不会无限上涨？</h3>
-  <p>同一个专家积累更多 token，可以填满更多计算 tile，减少尾块与重复权重遍历，并摊薄调度成本。但合组之后仍有权重供数、激活搬运、FFN 计算、输出归并和通信。<strong>先消除人为窗口带来的损失，再逼近自然权重带宽与 PE 算力上限。</strong></p>
-</section>
-
-<section class="section" id="separate">
-  <div class="section-head"><span class="section-no">04</span><h2>三范围解耦与方案演进：哪些合并方式换了，为什么换？</h2></div>
-  <div class="table-wrap"><table>
-    <thead><tr><th>独立范围</th><th>由什么决定</th><th>2026-11-11 初始草案</th><th>2026-12-02 实际演进方案</th></tr></thead>
-    <tbody>
-      <tr><td><strong>路由可见范围</strong></td><td>全 batch 16 owner 有效路由</td><td>BF16 <code>expert_masks</code>（全部 BS）</td><td><code>T ≤ 32</code> 零 sidecar；<code>T &gt; 32</code> 用纯 VP 生成的 <strong><code>parity_masks</code></strong>，跨全部 16 owner</td></tr>
-      <tr><td><strong>激活驻留范围</strong></td><td>512 KiB L2 峰值与重复读代价</td><td>线缆发 BF16，Routed 按需 gather 或 DRAM staging</td><td>线缆直发 <strong>FP8 hidden</strong>（本地保留 BF16 给 Shared）；<code>T ≤ 32</code> 驻留 SRAM，<code>T &gt; 32</code> 走 <strong><code>DIRECT_FP8</code> 直接从外存按需读 M 行</strong></td></tr>
-      <tr><td><strong>单次 PE 的 M</strong></td><td>供数拐点 <code>ts</code> × 512 KiB 双槽上限</td><td>全范围固定 M1 / M2 / M4</td><td><code>BS ≤ 48</code> 走 M4 / M2 / M1；<strong><code>BS ≥ 56</code> 切 M6 / M4 / M2 三桶</strong>（取消 M1 桶，折叠奇数余数）</td></tr>
-      <tr><td><strong>输出归并范围</strong></td><td>HBM 延迟不对称 × <code>InjectSync</code> 屏障</td><td>未纳入（仍沿用分块 32/24/36 行 Reduce）</td><td><strong><code>STREAM_DP16</code> 流式管线</strong>：Shared 绑 Core 0 + 静态拆相 + 4-buffer <code>ring4</code> 预取 + 末槽融合 BF16</td></tr>
-    </tbody>
-  </table></div>
-
+<section class="section" id="model">
+  <div class="section-head"><span class="section-no">06</span><h2>42 层真实路由验证：合组到底砍掉了多少权重流量？</h2></div>
   <div class="lab" id="group-demo">
-    <div class="lab-header"><h3>同一专家 6 个跨窗口 token：三种合组方式差了多少权重读？</h3><span class="evidence design">示意 · 同一专家 E（单次 6 MiB 权重）</span></div>
-    <p class="caption">假设同一专家在窗口 A 命中 <code>t2, t9</code>，窗口 B 命中 <code>t25, t33</code>，窗口 C 命中 <code>t50, t61</code>。token 内容与 Reduce 写回槽位完全不变，只改变合组范围与上限 M。</p>
+    <div class="lab-header"><h3>直觉演示：同一专家 6 个跨窗 token，三种合组差多少权重读？</h3><span class="evidence design">示意 · 同一专家（每次 6 MiB 权重）</span></div>
+    <p class="caption">假设同一专家在三个窗口分别命中 <code>t2, t9</code>、<code>t25, t33</code>、<code>t50, t61</code>，计算结果与输出位置完全不变：</p>
     <div class="switch" aria-label="合组方式">
-      <button type="button" data-mode="window" aria-pressed="true">旧按窗口合组（3 × M2）</button>
-      <button type="button" data-mode="global4" aria-pressed="false">全局 M4 合组（M4 + M2）</button>
-      <button type="button" data-mode="global6" aria-pressed="false">全局 M6 合组（1 × M6）</button>
+      <button type="button" data-mode="window" aria-pressed="true">旧按窗切分（3 × M2）</button>
+      <button type="button" data-mode="global4" aria-pressed="false">全局 M4（M4 + M2）</button>
+      <button type="button" data-mode="global6" aria-pressed="false">全局 M6（1 × M6）</button>
     </div>
     <div class="demo-groups" id="demo-groups">
       <div><p class="group-label">窗口 A · M2（6 MiB）</p><div class="token-group"><span class="token">t2</span><span class="token">t9</span></div></div>
       <div><p class="group-label">窗口 B · M2（6 MiB）</p><div class="token-group"><span class="token owner-b">t25</span><span class="token owner-b">t33</span></div></div>
       <div><p class="group-label">窗口 C · M2（6 MiB）</p><div class="token-group"><span class="token owner-c">t50</span><span class="token owner-c">t61</span></div></div>
     </div>
-    <p class="demo-explain" id="demo-explain" aria-live="polite"><strong>3 组 M2 → 读 18 MiB 权重（3.0 MiB/token）。</strong>每次窗口结束被迫提交尾组，同一专家的 Gate/Up/Down 权重被反复读了 3 遍。</p>
+    <p class="demo-explain" id="demo-explain" aria-live="polite"><strong>3 组 M2 → 读 18 MiB 权重（3.0 MiB/token）。</strong>窗口边界把同一专家硬拆 3 次，权重被反复重读。</p>
   </div>
-  <p>从 2026-11-11 的初步方案走到今天的生产实现，我们在 CycleSim / Trace 中逐层遇到了四个“纸面模型看不到、但硬件上立刻打疼”的约束：<strong>① BF16 线缆加 DRAM staging 的双倍访存</strong>、<strong>② Router 间接 scatter 引发 <code>L2MayAlias</code> 阻塞 Shared PE</strong>、<strong>③ M4 在大 batch 下仍有 ~20% 权重冗余而 M8 又撑爆 L2</strong>、<strong>④ Reduce 接管成为新的锯齿源</strong>。下面四节逐一拆解每个模块的演进与取舍。</p>
-</section>
 
-<section class="section" id="abi">
-  <div class="section-head"><span class="section-no">05</span><h2>演进后的 Transport ABI：FP8 线缆直读与纯 VP <code>parity_masks</code></h2></div>
-  <p><span class="evidence">源码已落地</span>在 2026-11-11 的草案中，我们为了“不藏流量变化”先把线缆维持在 BF16（8,192 B/行）。随后 Shared DP16 落地后出现了一个结构性机会：<strong>Shared 专家只在 token 的本地 owner rank 上用本地 BF16 输入计算，根本不需要跨 rank 传输 BF16 hidden；跨 rank AllGather 出来的 hidden 只有 FP8 Routed 消费！</strong></p>
-  <p>因此 <code>transport.py</code>（<code>shared_dp16=True</code>）将本地 BF16 <code>shared_input</code> 与跨卡 wire payload 彻底分离，线缆直接传输量化后的 <strong>FP8 E4M3FN hidden（4,096 B/行，体积直接腰斩）</strong>，并把 sidecar 升级为仅在 <code>T &gt; 32</code> 启用的 <strong><code>parity_masks</code></strong>：</p>
-  <pre aria-label="现行 DP16 FP8 owner transport 布局"><code>owner_block (per source rank, shared_dp16 = True, HIDDEN_BYTES = 1):
-    hidden_fp8[Q, 4096]            # 4,096 B/row (Routed DIRECT_FP8 reads straight from here)
-  + router_weight_bf16[Q, 8]       #    16 B/row
-  + router_id_i32[Q, 8]            #    32 B/row (Reduce derives its 8-bit mask from IDs alone)
-  + parity_masks_bf16[Q, 320]      #   640 B/row, ONLY present when T &gt; 32 (mask_width = 0 for T &lt;= 32)
-
-Physical expert -> parity lane mapping (288 experts = EP4 × 2 cores × 36 experts):
-    parity = expert &amp; 1            # 0 -> core 0 (lanes 0..143, padded 144..159)
-    lane   = parity * 160 + (expert &gt;&gt; 1)  # 1 -> core 1 (lanes 160..303, padded 304..319)</code></pre>
-
-  <div class="table-wrap"><table>
-    <thead><tr><th>总 BS</th><th class="num">每 owner 容量 Q</th><th class="num">2026-11-11 草案<br>BF16 + sidecar</th><th class="num">现行 DP16<br>FP8 + <code>parity_masks</code></th><th class="num">Gathered Wire 变化</th><th class="num">每核读取 sidecar</th></tr></thead>
-    <tbody>
-      <tr><td>32</td><td class="num">2</td><td class="num">277.50 KiB</td><td class="num">129.50 KiB（无 sidecar）</td><td class="num"><strong>−53.3%</strong></td><td class="num">0 KiB（走 SRAM cache）</td></tr>
-      <tr class="emphasis"><td>40</td><td class="num">3</td><td class="num">416.25 KiB</td><td class="num">224.25 KiB</td><td class="num"><strong>−46.1%</strong></td><td class="num">3.75 KiB</td></tr>
-      <tr><td>64</td><td class="num">4</td><td class="num">555.00 KiB</td><td class="num">299.00 KiB</td><td class="num"><strong>−46.1%</strong></td><td class="num">5.00 KiB</td></tr>
-      <tr class="good-row"><td>128</td><td class="num">8</td><td class="num">1,110.00 KiB</td><td class="num">598.00 KiB</td><td class="num"><strong>−46.1%</strong></td><td class="num">10.00 KiB</td></tr>
-    </tbody>
-  </table></div>
-  <p class="caption">含 16 个 owner 的 Q padding。旧纯 BF16（不含 sidecar）在 BS128 需 1,030 KiB；现行 FP8 + <code>parity_masks</code> 哪怕加上 80 KiB sidecar，总 gathered wire 仍比旧纯 BF16 少 <strong>41.9%</strong>。对 <code>T ≤ 32</code>，因为单窗已覆盖全 batch、无需跨窗合组，<code>mask_width = 0</code> 彻底免去 sidecar 读写开销。</p>
-
-  <h3>为什么放弃 8 次 CT 间接 scatter，改用纯 VP <code>(320, 8)</code> 匹配生成 sidecar？</h3>
-  <p>最初的 <code>store_route_masks</code> 看起来非常直觉：每个 token 只选中 8 个专家，循环 8 次 <code>tl.zeus.scatter</code> 写进 320 维数组即可，避免 320×8 广播比较。但在真实融合了本地 Shared 的 <code>_router_with_local_shared</code> 中，Trace 暴露了一个致命的编译器/硬件副作用：</p>
-  <ul class="checklist">
-    <li><strong><code>CT_MOV_[R]_R</code> 间接写引发保守同步</strong>：<code>tl.zeus.scatter</code> 下沉为 CT 间接内存写，<code>InjectSync</code> 无法静态证明它与同在 L2 中的其他缓冲不别名（<code>L2MayAlias</code>），于是被迫发射全队列 drain，<strong>把原本与 Router 并行飞行的 Shared Down PE 强行拦停</strong>！</li>
-    <li><strong>纯 VP 精确整型匹配（<code>make_parity_route_masks</code>, <code>UNIQUE=True</code>）</strong>：利用 GLM53 Router TopK 互异且物理映射双射的契约（<code>0..287</code> 与 8-bit <code>slot_bits</code> 均在 FP32 精确表示域内，padding 槽 <code>144..159</code> 与 <code>304..319</code> 映射到 <code>288..319</code> 与有效专家严格不相交），直接用 4-VP 执行 <code>relu(1.0 - abs(lane_expert[:, None] - flat[None, :])) * slot_bits</code> 并在 axis=1 求和——<strong>零间接写、零 <code>L2MayAlias</code> drain</strong>，与 Shared PE 完整重叠！</li>
-    <li><strong>奇偶 <code>parity_masks</code> 排布 + 双窗拆分发布</strong>：把同奇偶（同一核心）的 144 个专家连续放在 160 列半区里，接收端每个 core 只用一次连续 40-lane 块读取即可拿齐本核全部 36 专家（忽略 4 个尾对齐列）。更进一步，在 <code>_router_with_local_shared</code> 中把 <code>parity_masks</code> 发布拆成两半：前半 <code>ceil(ROUTE_ROWS / 2)</code> 行藏在 Shared Gate/Up PE 窗口里，后半 <code>_publish_deferred_parity_masks</code> 藏在 Shared Down PE 窗口里，彻底消除奇数行（如 <code>T=7, Core 1 ROUTE_ROWS=3</code>）在 Down 前的 VP 停顿；同时奇数 <code>T</code> 采用单层 <code>if pid == 0 / else</code> 分发，避免顺序双 guard 触发 <code>InjectSync</code> 分支平衡 <code>MAIL</code>。</li>
-  </ul>
-
-  <h3>不变的数值与安全契约</h3>
-  <ul class="checklist">
-    <li>源端 TopK、校准 Sigmoid LUT、logical → physical 映射、BF16 路由权重舍入完全不变；重复专家 slot 的通用调用者仍走 <code>UNIQUE=False</code> 的安全 scatter 路径。</li>
-    <li>Routed 对重复专家 slot 共用一次专家 GEMM，但仍分别 scatter 回各自原始 slot；输出保持 unweighted BF16 partial。</li>
-    <li><strong>Reduce 绝不消费 <code>parity_masks</code> sidecar</strong>，始终从 <code>ids</code> 独立还原 8-bit 本地掩码，并保持 Shared <code>(s0 + s1)</code> 优先、按原始 slot 升序的 FP32 位级精确累加。</li>
-    <li>Graph replay 每轮覆写有效行、<code>clear_route_padding</code> 与 <code>_clear_router_shared_tail</code> 清零无效行，覆盖 <code>changed_input_graph</code> 全场景。</li>
-  </ul>
-</section>
-
-<section class="section" id="m6-bucketing">
-  <div class="section-head"><span class="section-no">06</span><h2>Routed 核心演进：<code>DIRECT_FP8</code> 直读、M6/M4/M2 三桶与双槽护栏</h2></div>
-  <p><span class="evidence">源码已落地</span>如果说 <code>parity_masks</code> 解决了“全局看见谁属于谁”，那么 Routed（<code>_global_expert_groups</code>）的核心演进解决了两件更深的事：<strong>第一，消灭激活的二次搬运；第二，把每组行数从 M4 推到 Zeus3 512 KiB L2 的帕累托上限 M6。</strong></p>
-
-  <h3>6.1 <code>DIRECT_FP8</code>：为什么 <code>T &gt; 32</code> 不再落盘私有 FP8 scratch？</h3>
-  <p>在早期 BF16 wire 版的全局合组中，<code>T &gt; 32</code> 时每核必须先执行一轮“读全部 16 owner BF16 → VP 转 FP8 → 写回私有 DRAM <code>activation_scratch</code>”，随后每个任务再从 DRAM <code>activation_scratch</code> 读出 M 行——哪怕某些 token 在本核只被命中一次，也白白多付了一整轮全 batch DRAM 写+读和 VP 转换。</p>
-  <p>随着 wire 改为 FP8（<code>HIDDEN_BYTES == 1</code>），<code>T &gt; 32</code> 直接启用 <code>DIRECT_FP8</code>：<strong><code>staged = hidden</code>（只读），完全跳过私有 DRAM staging 循环</strong>！每个任务直接用物理行号按 <code>owner * (RANK_WORDS * 4) + local * H</code> 从 transport 外存直读所需的 M 行 FP8 进入 SRAM；对于非 2 的幂的容量 <code>Q</code>（如 BS40/48 的 <code>Q=3</code>、BS80 的 <code>Q=5</code>、BS104 的 <code>Q=7</code>），<code>_global_physical_owner</code> 用编译期定点数倒数 <code>(physical * ceil(SCALE / Q)) // SCALE</code> 精确还原 <code>owner</code>，彻底避开标量整数除法与 FP32 舍入回路。至于 <code>T ≤ 32</code>（总 FP8 激活 ≤ 128 KiB），仍整批加载进 SRAM 零拷贝 subview，省掉反复外存小块 gather。</p>
-
-  <h3>6.2 为什么是 <code>M6 / M4 / M2</code> 三桶，且门槛精确选在 <code>T ≥ 56</code>？</h3>
-  <p>在 <code>BS ≥ 56</code> 且 <code>DIRECT_FP8</code> 启用时，分类器由 <code>_global_classify</code>（M4/M2/M1）切换为 <code>_global_classify_m6</code>（<strong>M6/M4/M2</strong>）。每个专家命中行数 <code>c ∈ [0, 128]</code> 通过无除法精确公式 <code>q = (c * 43) &gt;&gt; 8</code>（在 <code>[0, 128]</code> 上恒等于 <code>c // 6</code>）与余数 <code>r = c - 6q</code> 一次性映射到三个桶：</p>
-  <div class="table-wrap small-table"><table>
-    <thead><tr><th>余数 <code>r = c % 6</code></th><th>拆桶方案</th><th class="num">本专家额外 pad 行</th><th>硬件理由</th></tr></thead>
-    <tbody>
-      <tr><td><code>r = 0</code></td><td><code>q × M6</code></td><td class="num">0</td><td>满 M6，6 行均摊 6 MiB 权重（1.0 MiB/行）。</td></tr>
-      <tr><td><code>r = 1</code> 或 <code>2</code></td><td><code>1 × M2</code> + <code>q × M6</code></td><td class="num">1（仅 r=1）或 0</td><td>M1 与 M2 同处 Weight-Bound，pad 1 行几乎 0 额外 PE 周期，直接砍掉整个 M1 桶循环！</td></tr>
-      <tr><td><code>r = 3</code> 或 <code>4</code></td><td><code>1 × M4</code> + <code>q × M6</code></td><td class="num">1（仅 r=3）或 0</td><td>落回满 M4 桶（1.5 MiB/行），避免 pad 3 行进 M6 浪费 MAC。</td></tr>
-      <tr class="good-row"><td><code>r = 5</code></td><td><code>(q + 1) × M6</code></td><td class="num">1</td><td>直接并入 M6 桶，免去单独的 M5 桶与额外清管，每行仍只需 1.2 MiB 权重。</td></tr>
-    </tbody>
-  </table></div>
-  <p><strong>为什么 <code>T ≤ 48</code> 不开 M6，而 <code>T ≥ 56</code> 才切 M6？</strong>这不是拍脑袋，而是由 42 层真实路由分布与 L2 预算共同决定的：在 BS16–BS48，每层活跃专家的均值命中数仅 <strong>2.05 ~ 3.48 行</strong>，大量专家只有 1–3 行，若强开 M6 会把整体 padding 率抬高到 <strong>18.4% ~ 33.2%</strong>，并且 <code>M6</code> 双槽比 <code>M4</code> 多占约 120 KiB L2 空间；到了 <strong>BS56</strong>，命中数 <code>c ≥ 5</code> 的 token 占比跨过 <strong>63.4%</strong>（BS128 达到 <strong>80.1%</strong>），<code>M6</code> 直接砍掉 <strong>14.4% → 21.6%</strong> 的组数与权重读流量，同时 <code>padM6</code> 一路降到 <strong>9.1%</strong>！</p>
-  <p>桶执行顺序为 <strong><code>M6 → M4 → M2</code></strong>（先跑权重复用最高的大桶，再收尾小桶）；其中 M2 桶因单组 SRAM 极小，在 <code>MAX_M = 6</code> 下使用 <code>WIDTH = 3</code>（三路并发），进一步掩盖 M2 的固定指令间隙。</p>
-
-  <h3>6.3 双槽流水与编译器协同的四道硬护栏</h3>
-  <div class="timeline" role="img" aria-label="M6 双槽交错流水：Gate0 入队后在 x0 仍 live 期间加载 x1，随后立刻发射 Up0 并与 Gate0 VP 重叠；两路 Down PE 连续发射后，在其飞行窗口内集中解析两路的 slot_mask 并写回。">
-    <div></div><div class="time">阶段 1</div><div class="time">阶段 2</div><div class="time">阶段 3</div><div class="time">阶段 4</div>
-    <div class="row-name">CT / LD</div>
-    <div class="cell">取 e0 + Load x0</div>
-    <div class="cell">取 e1 + Load x1<br><small>（x0 仍 live，防复用）</small></div>
-    <div class="cell">发射 Down0 + Down1</div>
-    <div class="cell">解析 meta0/1 + ST<br><small>（藏在 Down PE 后）</small></div>
-    <div class="row-name">PE / VP</div>
-    <div class="cell pe">PE Gate0</div>
-    <div class="cell pe">PE Up0 ∥ VP SiLU(g0)</div>
-    <div class="cell pe">PE Gate1 → Up1</div>
-    <div class="cell pe">PE Down0 → Down1</div>
-  </div>
-  <ul class="checklist">
-    <li><strong>护栏 1 · Gate0 → Load x1 → Up0 显式地址隔离</strong>（<code>_global_batch</code>）：在 <code>M ≥ 4, COUNT = 2, DIRECT_FP8, T ≥ 56</code> 时，先发射 <code>Gate0</code>，趁 <code>x0</code> 还要喂给 <code>Up0</code>（保持物理 live）立刻 <code>Load x1</code>，再马上发射 <code>Up0</code> 并紧接 <code>_silu_lut(gate0)</code>。这在 IR 层给地址分配器注入了一条硬性的 <code>x0 ≠ x1</code> 冲突边——即使 L2 逼近 512 KiB 导致 <code>avoidInflightReuse</code> 降级，<code>x1</code> 也绝不会覆盖在途的 <code>x0</code>，同时让 Gate0/Up0 在 PE 队列里无缝衔接。</li>
-    <li><strong>护栏 2 · 延迟解析 <code>slot_mask</code>（<code>_global_take_rows_deferred</code> + <code>_global_resolve_scatter_meta</code>）</strong>：提交 Gate/Up PE 前，CT 只从位图弹出 <code>(valid, physical)</code>（省掉 M 次 SRAM <code>gather(masks)</code>）；把昂贵的 CT <code>gather(masks)</code> 和逻辑行号换算统统推迟到 <strong>两路 Down PE 全部发射之后</strong>，正好利用 Down PE 的长飞行窗口免费做完。</li>
-    <li><strong>护栏 3 · 奇数余数折叠进双槽循环（<code>lane1_ok</code>）</strong>：M4/M6 桶的总组数若为奇数，不再在循环外再开一个 <code>COUNT = 1</code> 的尾块，而是由 <code>batches = (total + 1) &gt;&gt; 1</code> 统一处理，尾迭代将 <code>lane1_ok = False</code> 喂入无害的 dummy row=0 并跳过 scatter。这避免编译器为 <code>COUNT = 1</code> 再实例化一套 96+48 KiB SRAM 分配，也消除退出双槽前的流水清管。</li>
-    <li><strong>护栏 4 · 启动期分块建表（20+20 / 16+16+8）与低址固定 <code>scale_cache</code></strong>：<code>T ≥ 72</code> 时将 <code>present / counts / info</code> 拆成 20+20 专家半块（<code>T = 104, Q = 7</code> 拆成 <code>16 + 16 + 8</code> 以保证 <code>16×Q</code> 仍被 16 整除维持 4-VP 归约合法），瞬时 FP32 峰值削减 <strong>~20.5 ~ 24.6 KiB</strong>；同时把常驻全核的 864 B <code>scale_cache</code> 提到启动瞬态缓冲之前分配，避免在 L2 中段留下地址碎片。</li>
-  </ul>
-</section>
-
-<section class="section" id="model">
-  <div class="section-head"><span class="section-no">07</span><h2>42 层真实路由实验：合组到底砍掉了多少权重流量？</h2></div>
-  <p><span class="evidence model">全 42 层真实路由统计</span>为避免 2026-11-11 仅抽样 3 层的偶然性，本版对 <code>train00/step017</code> <strong>全部 42 个 MoE 层（L3–L44）× 15 档 BS16～128</strong> 做逐 token、逐专家精确统计（保留“同 token 重复命中同一专家只占 1 行 PE”的真实规则）。每组专家调用按单 TP4 分片 <code>6.0 MiB</code> 权重（Gate 2 + Up 2 + Down 2）折算整层 8 个 EP-core 合计权重读流量与单 token 权重流量。</p>
-
+  <p><span class="evidence model">全 42 层真实路由统计</span>对 <code>train00/step017</code> <strong>全部 42 个 MoE 层（L3–L44）× 15 档 BS16～128</strong> 逐 token 精确核算（按单 TP4 分片 6.0 MiB/组折算整层 8 个 EP-core 权重流量）：</p>
   <div class="lab">
     <div class="lab-header">
-      <h3>42 层均值：权重读流量与分组数随 BS 变化</h3>
+      <h3>42 层均值：每 token 权重读流量与分组数随 BS 变化</h3>
       <div class="controls">
         <div class="switch" aria-label="图表视图">
           <button type="button" data-chart-mode="weight" aria-pressed="true">每 token 权重流量 (MiB/tok)</button>
@@ -297,25 +293,25 @@ Physical expert -> parity lane mapping (288 experts = EP4 × 2 cores × 36 exper
         <select id="batch-size"><option>16</option><option>24</option><option>32</option><option>40</option><option>48</option><option>56</option><option>64</option><option>72</option><option>80</option><option>88</option><option>96</option><option>104</option><option>112</option><option>120</option><option selected>128</option></select>
       </div>
     </div>
-    <div class="legend" id="chart-legend">
+    <div class="legend">
       <span style="--legend:#8797a7">各 owner 单独 flush</span>
       <span style="--legend:#b7613e">旧窗口合组（24+16 / n×32）</span>
       <span style="--legend:#365e85">全局 M4（M4/M2/M1）</span>
-      <span style="--legend:#146c65">全局 M6（M6/M4/M2，BS≥56 生产启用）</span>
+      <span style="--legend:#146c65">全局 M6（M6/M4/M2，BS≥56 启用）</span>
     </div>
-    <div class="plot-wrap"><svg id="group-chart" class="plot" viewBox="0 0 760 290" role="img" aria-labelledby="chart-title chart-desc"><title id="chart-title">BS16 到 BS128 的 42 层权重流量与分组数对比</title><desc id="chart-desc">train00/step017 全部 42 层均值：旧窗口在 BS40 出现每 token 权重流量回涨（21.83 到 24.87 MiB/tok）且 BS128 停在 21.72；全局 M4 降至 15.50；全局 M6 进一步降至 12.16 MiB/tok，较旧窗口节省 44.01%。</desc><g id="chart-content"></g></svg></div>
+    <div class="plot-wrap"><svg id="group-chart" class="plot" viewBox="0 0 760 290" role="img" aria-labelledby="chart-title chart-desc"><title id="chart-title">BS16 到 BS128 的 42 层权重流量与分组数对比</title><desc id="chart-desc">train00/step017 全部 42 层均值：旧窗口在 BS40、72、104 反复抬头且 BS128 停在 21.72 MiB/tok；全局 M4 降至 15.50；全局 M6 一路压至 12.16 MiB/tok，较旧窗口节省 44.01%。</desc><g id="chart-content"></g></svg></div>
     <div class="metrics" aria-live="polite">
       <div class="metric"><div class="value warm" id="metric-win">21.72</div><p id="label-win">旧窗口 · MiB/tok</p></div>
       <div class="metric"><div class="value blue" id="metric-m4">15.50</div><p id="label-m4">全局 M4 · MiB/tok</p></div>
       <div class="metric"><div class="value" id="metric-m6">12.16</div><p id="label-m6">全局 M6 · MiB/tok</p></div>
       <div class="metric"><div class="value" id="metric-save">−44.01%</div><p id="label-save">M6 较旧窗口省流量</p></div>
     </div>
-    <p class="caption" id="group-note">BS128（42 层均值）：不合组需 48.00 MiB/tok（6,144 MiB/层）；旧窗口停在 21.72 MiB/tok（2,780 MiB/层）；全局 M4 压到 15.50 MiB/tok（1,984 MiB/层）；全局 M6 压到 12.16 MiB/tok（1,557 MiB/层，较不合组降 74.7%，较 M4 再降 21.56%）。</p>
+    <p class="caption" id="group-note">BS128（42 层均值）：不合组 48.00 MiB/tok（6,144 MiB/层）；旧窗口停在 21.72 MiB/tok（2,780 MiB/层）；全局 M4 降至 15.50 MiB/tok（1,984 MiB/层）；全局 M6 进一步降至 12.16 MiB/tok（1,557 MiB/层，较不合组省 74.7%，较 M4 再降 21.56%）。</p>
   </div>
 
-  <div class="notice"><p><strong>看曲线一眼就能明白一切：</strong>旧窗口合组（橙线）在 <strong>BS40、BS72、BS104</strong> 每跨越一次窗口边界，单 token 权重流量就向上跳起一道锯齿，整个 BS32→BS128 横着走；切到全局合组 + BS≥56 启用 M6（绿线）后，每 token 权重读流量从 BS16 的 <strong>25.81</strong> 一路严格单调下降到 BS128 的 <strong>12.16 MiB/tok</strong>，降幅超过一半——这正是大 batch 吞吐能够持续爬坡的物理根基。</p></div>
+  <div class="notice"><p><strong>核心物理结论：</strong>旧窗口（橙线）在 BS40、BS72、BS104 每次跨窗都把权重流量重新推高，BS32→BS128 基本横盘；现行策略（BS≤48 全局 M4 + BS≥56 全局 M6）让单 token 权重流量从 BS16 的 <strong>25.81</strong> 一路单调压到 BS128 的 <strong>12.16 MiB/tok</strong>（降幅超 52.9%），这正是大 batch 吞吐能够稳定上升的根本动力。</p></div>
 
-  <details><summary>展开全部 42 层完整统计表（BS16–BS128，train00/step017）</summary>
+  <details><summary>展开全部 42 层完整统计数据表（BS16–BS128，train00/step017）</summary>
     <div class="table-wrap"><table>
       <thead><tr><th>BS</th><th class="num">Owner Flush<br>组/层</th><th class="num">旧窗口<br>组/层</th><th class="num">全局 M4<br>组/层</th><th class="num">全局 M6<br>组/层</th><th class="num">旧窗口<br>MiB/tok</th><th class="num">全局 M4<br>MiB/tok</th><th class="num">全局 M6<br>MiB/tok</th><th class="num">M6 vs 旧窗口</th><th class="num">M6 vs M4</th></tr></thead>
       <tbody id="counts-table">
@@ -336,162 +332,66 @@ Physical expert -> parity lane mapping (288 experts = EP4 × 2 cores × 36 exper
         <tr class="good-row"><td>128</td><td class="num">684.9</td><td class="num">463.4</td><td class="num">330.7</td><td class="num">259.4</td><td class="num">21.72</td><td class="num">15.50</td><td class="num">12.16</td><td class="num">−44.01%</td><td class="num">−21.56%</td></tr>
       </tbody>
     </table></div>
-    <p>统计口径：<code>train00/step017</code> 全部 42 层（L3–L44）逐 token TopK=8 路由，对每层 8 个目的 expert-core（288 物理专家）求总组数后再对 42 层取平均；权重读量按单 TP4 分片 6.0 MiB/组折算。生产策略在 BS≤48 使用全局 M4/M2/M1，BS≥56 切换全局 M6/M4/M2。组数和权重流量反映的是搬运下限，实际 CycleSim 周期还受 PE <code>max(ts, M)</code> 算力曲线、双槽重叠、MC 行冲突及调度开销约束。</p>
+    <p>注：组数与权重流量给出搬运下限，实际周期还取决于 PE <code>max(ts, M)</code>、MC 行冲突（已配套 1 MiB 权重基址对齐，见 <a href="../../hardware/2026-11-13-glm53-moe-ldg-mc-row-alignment.html">MC 行冲突报告</a>）以及下游 Reduce 的流水效率。</p>
   </details>
 </section>
 
 <section class="section" id="reduce-stream">
-  <div class="section-head"><span class="section-no">08</span><h2>Reduce 流式重构：为什么 Routed 拉平后，Reduce 还在锯齿掉速？</h2></div>
-  <p><span class="evidence">源码已落地 · <code>STREAM_DP16</code></span>Routed 切到全局合组与 M6 分桶后，一个出乎直觉的现象浮出水面：<strong>纯访存/向量归并算子 Reduce 反而成了新的锯齿制造者</strong>——每逢 BS40、BS48、BS56、BS72、BS104、BS120（非 32 整数倍或触发特殊 tile 切分）就会掉速。根因不是算法本身，而是旧版按 32/24/36 行分块的 Reduce 反复撞上了 Zeus3 的四条硬微架构规律：</p>
-
-  <div class="cards two">
-    <div class="card">
-      <div class="kicker">LAW 01 · CORE 0/1 HBM ASYMMETRY</div>
-      <h3>Shared 固定绑定物理 Core 0（<code>SWAP_CORES</code>）</h3>
-      <p>在 Zeus3 硬件拓扑上，Core 1 的 HBM 读/写延迟比 Core 0 高约 ~50%。Reduce 需要对拥有 Shared 输出的那几个 token 额外加载 <code>[2, SHARED_T, 4096]</code> BF16 并做 <code>s0 + s1</code>。当 Shared owner 落在后半批 <code>[T/2, T)</code> 时，旧方案直接让 Core 1 扛 Shared 重活，形成严重长尾。现行 <code>_reduce_owner_stream</code> 通过 <code>SWAP_CORES</code> 静态互换两核负责的半批，<strong>永远让低延迟的 Core 0 处理含 Shared 的半批</strong>，直接消除一半 rank 的不对称长尾。</p>
-    </div>
-    <div class="card">
-      <div class="kicker">LAW 02 · 512 KiB WHOLE-FUNCTION FALLBACK</div>
-      <h3>Shared 与非 Shared 静态拆相，死守 L2 ≤ 460 KiB</h3>
-      <p>编译器 <code>AddressAllocation</code> 的 <code>avoid-inflight-reuse</code> 是一条全函数门禁：只要某个循环的非复用 L2 峰值超过 512 KiB，就会把<strong>整函数回退到普通复用</strong>，导致多条输出通道被迫共用同一块 <code>out</code> 缓冲，触发 <code>ST → VP</code> 串行等待。我们实测把 Shared 塞进 4-lane 主循环时峰值涨到 524–704 KiB，双核暴退 <strong>+11,311 cycles</strong>！静态拆成 Phase 1（Shared，2-buffer）和 Phase 2（非 Shared <code>ring4</code>），让 <code>sh_bf16</code> 在进入 <code>ring4</code> 前彻底释放，峰值压在 <strong>≤ 460 KiB</strong>，双核均成功分配 4 块独立输出缓冲，<code>VP × ST</code> 100% 重叠且 <code>DT = 0</code>。</p>
-    </div>
-    <div class="card">
-      <div class="kicker warm">LAW 03 · INJECTSYNC TOP-LEVEL CT_MAIL(VP)</div>
-      <h3>余数折叠进多迭代循环，清零串行 <code>CT_MAIL(VP)</code></h3>
-      <p>凡是写在多迭代 <code>scf.for</code> 之外的直线行收尾（包括只有 1 次迭代、被 MLIR canonicalize 折平的 <code>range(1)</code>），<code>InjectSync</code> 都会为其插入串行化的 <code>VP → CT</code> 邮箱屏障（<code>CT_MAIL(VP)</code>），每个尾 token 白罚 <strong>400–1,032 cycles</strong>——这正是旧版 BS40/72/104 锯齿的直接来源。新版将 <code>SHARED_T ≥ 3</code> 的奇数尾行、<code>NS_COUNT ≥ 8</code> 的非 4 倍数余数以及 <code>NS_COUNT &lt; 8</code> 的短跨度全数折叠在 <code>trip_count ≥ 2</code> 的多迭代循环中，<code>mail</code> 停顿从 ~5,300 拍骤降至 ~250 拍。</p>
-    </div>
-    <div class="card">
-      <div class="kicker warm">LAW 04 · 4 KiB CTFETCHERRATUM WINDOW</div>
-      <h3>4-Buffer <code>ring4</code> 预取 + 末槽融合 BF16</h3>
-      <p>Zeus3 冻结 RTL 存在 4 KiB 取指窗口规避（<code>CTFetchErratum</code>）：循环体一旦超过 <code>4,072</code> 字节，后端必须填充跳转以强制每迭代重填 I-cache（~260 拍/次）。若硬把循环缩进 4 KiB（单拷贝 <code>3,608 B</code>），虽能把 fetch stall 压到 129 拍，但单 tile 串行会让队列停顿暴涨 <strong>+13,000 拍</strong>！权衡之下选用 4× 展开的 <strong><code>_stream_ns_ring4</code></strong>：一方面把 <code>fetch_over_range</code> 频次直接砍半（BS128 从 32→16 次），另一方面维持 <strong>3-token-ahead</strong> 活跃槽 LD 预取打满 <code>LD × VP × ST</code> 三级流水。</p>
-    </div>
+  <div class="section-head"><span class="section-no">07</span><h2>全链路闭环：Reduce 流式重构与核心软硬件取舍总表</h2></div>
+  <p>把 Routed 拉平之后，旧版按 32/24/36 行分块的 Reduce 成了最后一道锯齿来源（在 BS40/48/56/72/104/120 反复回落）。因此我们同步将 Reduce 改为流式管线（<code>STREAM_DP16</code>），解决三个核心硬件瓶颈：</p>
+  <div class="cards">
+    <div class="card"><div class="kicker">双核访存不对称</div><h3>Shared 固定绑物理 Core 0</h3><p>Zeus3 Core 1 的 HBM 延迟比 Core 0 高约 ~50%。通过 <code>SWAP_CORES</code> 动态交换半批归属，始终让 Core 0 承担含 Shared 的较重半批，抹平一半 rank 的长尾。</p></div>
+    <div class="card"><div class="kicker">512 KiB L2 退化红线</div><h3>Shared / 非 Shared 静态拆相</h3><p>合并进同一 4-lane 循环会让 L2 涨到 524–704 KiB，触发全函数回退普通复用（实测暴退 +11,311 拍）。静态拆相让峰值守在 <strong>≤ 460 KiB</strong>，双核实现 <code>VP × ST</code> 完全重叠且 <code>DT = 0</code>。</p></div>
+    <div class="card"><div class="kicker warm">同步与取指折中</div><h3>4-Buffer <code>ring4</code> 预取 + 末槽融合</h3><p>将所有奇/余数尾行折叠进多迭代循环，清零顶层串行 <code>CT_MAIL(VP)</code> 屏障；4× 展开维持 3-token-ahead 预取并将 4 KiB I-cache refill 频次砍半，末槽直接融合 BF16 窄化省掉独立扫描。</p></div>
   </div>
 
-  <h3>叠加的三项零成本瘦身与一条编译器 CSE 细节</h3>
-  <ul class="checklist">
-    <li><strong>半批 8-Owner 元数据加载</strong>（<code>_packet_load_half_weights</code> + <code>_packet_load_transport_ids</code>）：每个 core 只负责 <code>T/2</code> 行，只需读取属于自己半批的 8 个 owner，启动元数据 DMA 从 16 次减半至 8 次；<code>_local_route_mask</code> 直接由 <code>ids</code> 算 8-bit 本地掩码，去掉未使用的 <code>lo/hi</code> 边界计算。</li>
-    <li><strong>末槽融合 <code>.to(tl.bfloat16)</code></strong>：在最后一个活跃槽位（或无活跃槽时直接在 <code>s0 + s1</code> 上）融合 BF16 窄化，省掉整轮独立 VP <code>truncf</code> 扫描（BS128 省 ~8,700–9,800 VP 拍），同时严格保持 FP32 升序累加位级一致（<code>rtol=0, atol=0</code>）。</li>
-    <li><strong>提拉 <code>zero_row</code> 与 <code>RS_STRIDE</code> CSE 保护</strong>：无活跃槽时直接写出预建的 <code>zero_row</code>，消灭多行 FP32 零填充。实测暴露一个极隐蔽的 MLIR 边界：当 ReduceScatter 补齐启用（<code>RS_STRIDE != 0</code>，如 T=20/24 离线 profile）时，外层尾行零填充会构造同常量 <code>tl.full((1, H), 0, bf16)</code>，被 MLIR CSE 合并后导致 <code>tts.vp_hint_buffer</code> 脱离 <code>zeus_high.vp</code> 编译报错；但若对 <code>RS_STRIDE == 0</code> 也无条件去掉 <code>vp_hint</code>，又会改变 4-VP 填充和指令对齐导致局部 BS 回退。因此以 <code>if RS_STRIDE:</code> 精准分流，兼顾 100% 离线编译合法性与零回退对齐。</li>
-  </ul>
-</section>
+  <details><summary>展开 Reduce 工程细节：半批元数据加载与 RS_STRIDE 边界处理</summary>
+    <p>每核只加载属于自己半批的 8 个 owner 元数据（启动 DMA 从 16 减半至 8）；无活跃槽行复用预建 <code>zero_row</code> 消灭多行 FP32 零填充。对于 <code>RS_STRIDE != 0</code>（ReduceScatter 尾行补零），仅在该分支省略 <code>zero_row</code> 的 <code>vp_hint</code> 以防 MLIR CSE 与外层尾零合并触发编译报错，同时保留 <code>RS_STRIDE == 0</code> 下的 4-VP 填充与指令对齐。</p>
+  </details>
 
-<section class="section" id="sram">
-  <div class="section-head"><span class="section-no">09</span><h2>512 KiB L2 SRAM 预算与编译器 Flag 协同</h2></div>
-  <p>把全链路放进每核 512 KiB 的软件管理 L2，不是静态把张量大小加起来小于 512 KiB 就万事大吉——还必须同时满足<strong>异步在途生命周期不重叠</strong>、<strong>启动瞬态不碎片化</strong>与<strong><code>avoid-inflight-reuse</code> 不触发全函数退化</strong>。</p>
-
-  <div class="lab">
-    <div class="lab-header"><h3>单核逻辑工作集对比计算器（满刻度 = 512 KiB / core）</h3><div class="controls"><label for="memory-batch">总 BS</label><input id="memory-batch" type="range" min="16" max="128" step="8" value="128"><output id="memory-bs" for="memory-batch">128</output></div></div>
-    <div class="memory-bars">
-      <div class="memory-row"><span>假设整批缓存 FP8 hidden</span><div class="bar-track"><div class="bar-fill" id="full-cache-bar"></div></div><output id="full-cache">512 KiB</output></div>
-      <div class="memory-row"><span>Routed 双槽 M4（核心张量）</span><div class="bar-track"><div class="bar-fill blue" id="m4-workset-bar"></div></div><output id="m4-workset">280 KiB</output></div>
-      <div class="memory-row"><span>Routed 双槽 M6（核心张量）</span><div class="bar-track"><div class="bar-fill new" id="m6-workset-bar"></div></div><output id="m6-workset">410 KiB</output></div>
-      <div class="memory-row"><span>假设双槽 M8（核心张量）</span><div class="bar-track"><div class="bar-fill danger" id="m8-workset-bar"></div></div><output id="m8-workset">540 KiB</output></div>
-    </div>
-    <div class="capacity">注：双槽核心张量仅计 <code>2×(FP8 x + Gate/Up FP32 + FP8 act + Down FP32 + Down BF16) + 本核 FP32 masks</code>，未含 descriptor / VP 临时缓冲，可见 M8 仅核心张量已超 512 KiB 红线。</div>
-    <div class="metrics" aria-live="polite">
-      <div class="metric"><div class="value" id="wire-fp8">598</div><p>现行 FP8 Wire / KiB</p></div>
-      <div class="metric"><div class="value warm" id="wire-old">1,110</div><p>旧 BF16 草案 Wire / KiB</p></div>
-      <div class="metric"><div class="value blue" id="sidecar-core">10</div><p>每核 sidecar 切片 / KiB</p></div>
-      <div class="metric"><div class="value" id="wire-save">−46.1%</div><p>Wire 载荷相对草案降幅</p></div>
-    </div>
-    <p class="caption">容量按 <code>1 KiB = 1,024 bytes</code> 计算。当 BS ≤ 32 时，现行方案不发送 <code>parity_masks</code> sidecar（0 KiB），Routed 直接将 ≤ 128 KiB 的 FP8 hidden 整批驻留 SRAM。</p>
-  </div>
-
+  <h3 id="choices">决策总览：全链路软硬件取舍与被 Trace 证伪的路线</h3>
   <div class="table-wrap"><table>
-    <thead><tr><th>Routed 主要张量（H=4096, I=512）</th><th class="num">双槽 M4</th><th class="num">双槽 M6（BS≥56 生产）</th><th class="num">假设双槽 M8</th></tr></thead>
+    <thead><tr><th>方案 / 候选路线</th><th>结论</th><th>为什么这么选（软硬件取舍依据）</th></tr></thead>
     <tbody>
-      <tr><td>FP8 input <code>x</code>（<code>DIRECT_FP8</code> 直读）</td><td class="num">32 KiB</td><td class="num">48 KiB</td><td class="num">64 KiB</td></tr>
-      <tr><td>Gate + Up FP32 中间结果</td><td class="num">32 KiB</td><td class="num">48 KiB</td><td class="num">64 KiB</td></tr>
-      <tr><td>FP8 activation（SiLU × Up）</td><td class="num">4 KiB</td><td class="num">6 KiB</td><td class="num">8 KiB</td></tr>
-      <tr><td>Down FP32 accumulator</td><td class="num">128 KiB</td><td class="num">192 KiB</td><td class="num">256 KiB</td></tr>
-      <tr><td>Down BF16 output</td><td class="num">64 KiB</td><td class="num">96 KiB</td><td class="num">128 KiB</td></tr>
-      <tr><td>本核 FP32 <code>masks[40, 16Q]</code>（BS128）</td><td class="num">20 KiB</td><td class="num">20 KiB</td><td class="num">20 KiB</td></tr>
-      <tr class="good-row"><td><strong>上述核心工作集合计（不含 VP/desc scratch）</strong></td><td class="num"><strong>280 KiB</strong></td><td class="num"><strong>410 KiB</strong></td><td class="num"><strong>540 KiB（爆 512 KiB）</strong></td></tr>
+      <tr class="good-row"><td><strong>FP8 线缆直读 + 纯 VP <code>parity_masks</code></strong></td><td><strong>采用</strong></td><td>线缆省 46%、消灭 Routed 二次落盘；纯 VP 避开间接 scatter 的 <code>L2MayAlias</code> 阻塞，与 Shared PE 完全重叠。</td></tr>
+      <tr class="good-row"><td><strong>Routed <code>M6 / M4 / M2</code> 三桶（BS≥56）</strong></td><td><strong>采用</strong></td><td>权衡 3D-DRAM <code>M=4</code> 拐点与 512 KiB 双槽上限后的帕累托最优点：BS128 权重流量较旧窗降 44%、较 M4 再降 21.6%，且砍掉冗余 M1 桶。</td></tr>
+      <tr class="good-row"><td><strong>Reduce <code>STREAM_DP16</code> 流式管线</strong></td><td><strong>采用</strong></td><td>规避 Core 1 延迟劣势、守住 ≤460 KiB 保双核重叠、清零尾行同步屏障并压平全 BS 曲线（保持 FP32 位级一致）。</td></tr>
+      <tr class="good-row"><td><strong>1 MiB 权重基址对齐</strong></td><td><strong>采用</strong></td><td>消除 Routed KC 读权重时的 MC 行冲突，不改变内部打包格式（详见 <a href="../../hardware/2026-11-13-glm53-moe-ldg-mc-row-alignment.html">MC 行冲突报告</a>）。</td></tr>
+      <tr class="emphasis"><td><strong>Routed 仿照 CUDA 继续合并到 M8+</strong></td><td><strong>否决</strong></td><td>双槽仅核心张量即 540 KiB &gt; 512 KiB，触发双槽塌陷回单槽串行；且 M6→M8 边际组数收益减半（仅 12.9%）。</td></tr>
+      <tr><td><strong>Reduce 统一 Shared 与非 Shared 循环</strong></td><td><strong>实测否决</strong></td><td>L2 峰值冲至 524–704 KiB 触发全函数退化，双核 <code>ST → VP</code> 串行净慢 <strong>+11,311 cycles</strong>。</td></tr>
+      <tr><td><strong>Reduce 缩成 &lt;4 KiB 单拷贝循环避取指惩罚</strong></td><td><strong>实测否决</strong></td><td>虽把取指停顿压到 129 拍，但丧失预取重叠导致队列停顿暴涨 <strong>+13,000 cycles</strong>。</td></tr>
+      <tr><td><strong>照搬 GPU 动态 CSR / AllToAll 改拓扑</strong></td><td><strong>留作 BS&gt;128 远期</strong></td><td>BS≤128 内每核 sidecar 仅 3.75–10 KiB；改拓扑与动态 scatter 同步成本远高于当前收益。</td></tr>
     </tbody>
   </table></div>
-
-  <h3>为什么 <code>direct_m6</code> 与 M4 的编译器 Flag 必须区别配置？</h3>
-  <p>Routed 宿主入口为 <code>direct_m6</code>（<code>T ≥ 56</code>）与普通全局路径选择了精确不同的编译器 Flag 组合，每一项都是真实地址分配与 Trace 排查出来的软硬件协同约束：</p>
-  <div class="table-wrap"><table>
-    <thead><tr><th>编译器 Flag</th><th>M4 / 短批路径</th><th><code>direct_m6</code>（T≥56）</th><th>原因与硬件后果</th></tr></thead>
-    <tbody>
-      <tr><td><code>--enable-l2-stage-packing</code></td><td>开启（T&gt;32）</td><td><strong>开启</strong></td><td>按阶段打包 L2 生命周期，释放启动期瞬态 <code>raw / present</code> 缓冲给主循环。</td></tr>
-      <tr class="emphasis"><td><code>--l2-stage-packing-preserve-prefix</code></td><td>开启</td><td><strong>必须关闭</strong></td><td>开启后会钉死启动期前缀缓冲，使 M6 峰值顶到 515–519 KiB，迫使循环多插 <strong>+45~48 条 <code>MAIL</code></strong>。</td></tr>
-      <tr class="emphasis"><td><code>--l2-loop-local-capacity-fallback</code></td><td>开启</td><td><strong>必须关闭</strong></td><td>会在 <code>avoidInflightReuse</code> 降级前提前剥离 M6 循环别名交错，破坏双槽重叠。</td></tr>
-      <tr><td><code>--l2-inflight-headroom-bytes</code></td><td><code>131072</code>（128 KiB）</td><td><strong><code>0</code></strong></td><td>双槽 M6 核心工作集已占 ~410–460 KiB，再强留 128 KiB 余量会直接触发伪溢出回退。</td></tr>
-      <tr><td><code>--enable-double-buffer</code> / <code>--incremental-inflight-replay=all</code></td><td>开启（T&gt;32）</td><td><strong>开启</strong></td><td>允许独立迭代的合法缓冲错峰复用，由 <code>InjectSync</code> 严格校验物理重叠与跨迭代依赖。</td></tr>
-    </tbody>
-  </table></div>
-</section>
-
-<section class="section" id="choices">
-  <div class="section-head"><span class="section-no">10</span><h2>软硬件取舍全景：已验证的正确方向与被 Trace 证伪的路线</h2></div>
-  <p>性能优化中最有价值的往往不是“最终留下的代码”，而是<strong>为什么否定了其他看起来同样合理的方案</strong>。下表汇集了我们在 Routed、Router 和 Reduce 三个环节里实际做过对照或 Trace 剖析的软硬件取舍：</p>
-  <div class="table-wrap"><table>
-    <thead><tr><th>方案 / 候选路线</th><th>结论</th><th>背后的软硬件机制与取舍理由</th></tr></thead>
-    <tbody>
-      <tr class="good-row"><td><strong>FP8 Wire + <code>DIRECT_FP8</code> + <code>parity_masks</code></strong></td><td><strong>采用（主线）</strong></td><td>Wire 减半（−46%）、消灭 Routed 整批 DRAM staging 写再读；纯 VP 生成 sidecar 避开 <code>L2MayAlias</code>，并拆分隐藏在 Shared PE 窗口内。</td></tr>
-      <tr class="good-row"><td><strong>Routed <code>M6 / M4 / M2</code> 三桶（T≥56）</strong></td><td><strong>采用（主线）</strong></td><td>单组权重流量再降 33%（BS128 整层权重流量降 21.6%），砍掉 Weight-Bound M1 桶，410–460 KiB 精准贴合 512 KiB L2 双槽上限。</td></tr>
-      <tr class="good-row"><td><strong>Reduce <code>STREAM_DP16</code>（Core 0 绑 Shared + 拆相 + <code>ring4</code>）</strong></td><td><strong>采用（主线）</strong></td><td>避开 Core 1 HBM 延迟劣势、守住 ≤ 460 KiB L2 保 <code>avoid-inflight-reuse</code>、清零 <code>CT_MAIL(VP)</code>、减半 <code>CTFetchErratum</code>。</td></tr>
-      <tr class="good-row"><td><strong>1 MiB 权重基址对齐</strong></td><td><strong>采用（主线）</strong></td><td>避免 Routed KC 交错读取 K miniblock 跨 MC 行冲突，不改变内部打包字节与 ABI（详见 <a href="../../hardware/2026-11-13-glm53-moe-ldg-mc-row-alignment.html">MC 行冲突报告</a>）。</td></tr>
-      <tr><td><strong>Routed 直接上 M8</strong></td><td>暂否</td><td>双槽仅核心张量即 540 KiB &gt; 512 KiB，触发双槽塌陷回单槽；且 42 层 BS128 较 M6 仅再省 12.9% 组数（收益减半、风险倍增）。</td></tr>
-      <tr><td><strong>Router 8 次标量 <code>scatter</code> 写 sidecar</strong></td><td>已替换（Router 侧）</td><td><code>CT_MOV_[R]_R</code> 间接写导致 <code>InjectSync</code> 保守 <code>L2MayAlias</code>，强制清空在途 Shared Down PE；仅在允许重复专家的通用路径保留。</td></tr>
-      <tr><td><strong>Reduce 合并 Shared 与非 Shared 进同一 <code>ring4</code></strong></td><td>已证伪</td><td>统一循环 L2 峰值升至 524–704 KiB &gt; 512 KiB，触发全函数回退普通复用，双核 <code>ST → VP</code> 串行反增 <strong>+11,311 cycles</strong>。</td></tr>
-      <tr><td><strong>Reduce 缩成单拷贝 &lt; 4 KiB 循环躲避 <code>CTFetchErratum</code></strong></td><td>已证伪</td><td>循环体压至 3,608 B 确实把 <code>fetch_stall</code> 降到 129 拍，但单 tile 失去预取重叠，队列停顿暴涨至 18,089 拍（整体慢 +13,000 拍）。</td></tr>
-      <tr><td><strong>Reduce 直线展开 4–8 个 Shared token</strong></td><td>已证伪</td><td>顶层直线收尾发射 4–8 条串行 <code>CT_MAIL(VP)</code>，净增 +1,880 ~ +4,969 拍；改多迭代 <code>for pair</code> 循环后彻底消除。</td></tr>
-      <tr><td><strong>Reduce 在 <code>tl.load</code> 上直接融合 BF16→FP32 累加</strong></td><td>硬件受限</td><td>Zeus3 VP tensor-Y 物理读要求源 A 与源 B dtype 一致；强拆融合反增 +7,680 VP 拍且丧失预取隐藏。</td></tr>
-      <tr><td><strong>动态稀疏 CSR / AllToAll 改拓扑</strong></td><td>远期研究</td><td>涉及通信拓扑重做、prefix-sum/scatter 同步与动态负载均衡；在 BS≤128 内，每核仅 3.75–10 KiB 的 <code>parity_masks</code> 性价比更高。</td></tr>
-    </tbody>
-  </table></div>
-</section>
-
-<section class="section" id="validation">
-  <div class="section-head"><span class="section-no">11</span><h2>验收口径、已覆盖验证与下一阶段方向</h2></div>
-  <p>本笔记聚焦于<strong>策略逻辑与软硬件取舍</strong>，所有策略演进均以严格的“同输入、同权重、同工具链、零精度放宽”门槛验收：</p>
-  <pre aria-label="整体组件计时与正确性门禁"><code>Per-layer critical path:
-    max_owner(Router + local Shared + FP8 pack + parity_masks)
-  + collective
-  + max_rank(Routed + Reduce)
-
-Mandatory correctness &amp; hygiene gates:
-  - Router / Routed / Reduce full vs timing_only exact single-cycle alignment on consumers
-  - Reduce bit-exact FP32 ordered accumulation (rtol=0, atol=0), NaN-poisoned inactive slots &amp; sidecar
-  - ZEUSGraph changed_input_graph replay (route/token/empty-owner mutation without recapture)
-  - Standalone bundle (e4_expert_reduce.py / e2_moe_routed.py / h5_mhc_router_shared.py) contract &amp; offline compile</code></pre>
-  <p>关于 49 采样点全量 CycleSim 吞吐数字与 H200 对照曲线，统一维护在独立的 <a href="2026-11-02-moe-ffn-throughput.html">AF 分离最大 MoE FFN 吞吐评估</a> 页面（按当前任务范围，本次暂不修改该吞吐页，待最新全链路 49 点复测完成后另行同步）。</p>
-
-  <h3>下一步仍值得深挖的软硬件协同空间</h3>
-  <div class="roadmap">
-    <div class="phase"><div><h3>同专家多组连续调度与 WL1 权重驻留</h3><p>BS128 下 42 层仍有约 49% 的组为 M6，热门专家会连续执行多组 M6。若硬件 Weight DRAM → WL1 通路支持或可验证连续多组复用同一段权重 tile（而不必强行扩大单次 M 撞 512 KiB L2 墙），可在保持双槽 L2 预算的同时继续突破权重带宽天花板。</p></div></div>
-    <div class="phase"><div><h3>编译器侧根治 <code>CT_MAIL(VP)</code> 与 <code>CTFetchErratum</code> 惩罚</h3><p>当前 Reduce 与 Router 需要用“多迭代余数折叠”“单层 if/else 分发”“<code>if RS_STRIDE:</code> 规避 CSE”等 Triton 写法绕开编译器和取指边界。将这些规则沉淀为 <code>InjectSync</code>、<code>AddressAllocation</code> 与后端代码布局的通用优化，能让同类大循环 kernel 自动获益而不必手写护栏。</p></div></div>
-    <div class="phase"><div><h3>BS &gt; 128 扩展边界：<code>masks</code> 容量与动态路由分布</h3><p>当 BS 超过 128 时，CT 位图字数、<code>masks[40, 16Q]</code> 的 SRAM 占用以及通信载荷都会线性扩大；届时需重新评估 UINT8 紧缩 sidecar、分块元数据扫描乃至 expert-major AllToAll 的盈亏平衡点。</p></div></div>
-  </div>
 </section>
 
 <section class="section" id="sources">
-  <div class="section-head"><span class="section-no">12</span><h2>来源、版本脉络与证据边界</h2></div>
-  <div class="cards">
-    <div class="card"><span class="evidence">源码核对</span><h3>全链路生产实现</h3><p>对应 <code>torch_zeus</code> <code>sgl-kernel-zeus-triton/python/glm53_flash/moe/</code> 中的 <code>transport.py</code>、<code>_route_sidecar.py</code>、Router、Routed 与 Reduce 流式重构代码。</p></div>
-    <div class="card"><span class="evidence model">42 层路由模型</span><h3>权重流量与分桶统计</h3><p>基于归档 <code>train00/step017</code> 全部 42 层（L3–L44）× 15 档 BS16–128 的逐 token 精确路由统计，可直接核对每组 6 MiB 权重读量。</p></div>
-    <div class="card"><span class="evidence design">硬件/编译器依据</span><h3>RTL 建模与 Trace 结论</h3><p>PE <code>ts ≈ 3.43~3.79</code> 拐点、512 KiB <code>avoid-inflight-reuse</code>、<code>InjectSync</code> <code>L2MayAlias</code> / <code>CT_MAIL(VP)</code> 与 <code>CTFetchErratum</code> 均对照 <code>triton_shared</code> 源码与 CycleSim Trace 核实。</p></div>
+  <div class="section-head"><span class="section-no">08</span><h2>下一步软硬件协同方向、证据边界与调研来源</h2></div>
+  <div class="roadmap" id="validation">
+    <div class="phase"><div><h3>同专家多组连续调度与 WL1 权重驻留（突破 M=6 后的下一层）</h3><p>BS128 下热门专家会连续执行多组 M6。与其强行扩大 M 撞破 512 KiB L2，更值得研究硬件 Weight DRAM → WL1 通路能否让连续多组 M4/M6 复用同一段权重 tile，在不增加 L2 占用的前提下进一步压低权重流量。</p></div></div>
+    <div class="phase"><div><h3>把人工护栏沉淀进编译器通用优化</h3><p>当前 kernel 侧依赖“多迭代余数折叠”“纯 VP 避 <code>L2MayAlias</code>”“拆相守 512 KiB”等写法绕过硬件/编译边界。将这些规律沉淀为 <code>InjectSync</code>、<code>AddressAllocation</code> 与后端代码布局的通用能力，可让后续大模型算子直接受益。</p></div></div>
+    <div class="phase"><div><h3>BS &gt; 128 扩展边界评估</h3><p>超过 BS128 后，<code>masks</code> SRAM 占用与通信载荷线性上升，届时需重新核算 UINT8 sidecar、分块元数据与 expert-major AllToAll 的切换拐点。</p></div></div>
   </div>
+
+  <div class="notice blue"><p><strong>证据边界说明：</strong>本文定位为<strong>架构策略与软硬件取舍设计报告</strong>，所有结构参数与 42 层权重流量统计均基于 <code>torch_zeus</code> 现行源码与归档 <code>train00/step017</code> 真实路由。完整的 49 点 CycleSim 吞吐跑分与 H200 对比曲线统一维护在独立页面 <a href="2026-11-02-moe-ffn-throughput.html">AF 分离最大 MoE FFN 吞吐评估</a>（本次按要求暂不刷新该页）。</p></div>
+
   <ol class="sources">
-    <li><a href="https://docs.nvidia.com/cuda/hopper-tuning-guide/index.html">NVIDIA · Hopper Tuning Guide</a><small>SM shared memory 容量、单 block 限制与异步搬运机制（2026-11-11 调研保留）。</small></li>
-    <li><a href="https://github.com/vllm-project/vllm/blob/main/vllm/model_executor/layers/fused_moe/moe_align_block_size.py">vLLM · moe_align_block_size.py</a> / <a href="https://github.com/vllm-project/vllm/blob/main/csrc/moe/moe_align_sum_kernels.cu">CUDA alignment kernels</a><small>专家分组索引、padding、有效范围及 scatter 映射。</small></li>
-    <li><a href="https://docs.nvidia.com/cutlass/latest/media/docs/cpp/grouped_scheduler.html">CUTLASS · Grouped Kernel Scheduler</a> / <a href="https://docs.nvidia.com/cutlass/latest/media/docs/cpp/efficient_gemm.html">Efficient GEMM in CUDA</a><small>persistent tile 调度、shared memory 与 register fragment 双缓冲。</small></li>
-    <li><a href="https://github.com/deepseek-ai/DeepGEMM">DeepGEMM</a> / <a href="https://github.com/deepseek-ai/DeepEP">DeepEP</a><small>contiguous / masked grouped GEMM 接口与 EPBuffer / expanded layout / 无 CPU 同步 dispatch-combine。</small></li>
-    <li><a href="../../hardware/2026-10-15-ldg-bandwidth-explained.html">Zeus518硬件 - LDG 带宽：从 RTL 到 2.14 TB/s</a> / <a href="../../hardware/2026-11-13-glm53-moe-ldg-mc-row-alignment.html">LDG、MC 行冲突与权重分配</a><small>每核 256 MC 权重供数带宽推导、miniblock 排布与 1 MiB 权重基址对齐依据。</small></li>
+    <li><a href="https://docs.nvidia.com/cuda/hopper-tuning-guide/index.html">NVIDIA · Hopper Tuning Guide</a><small>SM 228 KB shared memory 容量、单 block 227 KB 限制与异步搬运机制。</small></li>
+    <li><a href="https://github.com/vllm-project/vllm/blob/main/vllm/model_executor/layers/fused_moe/moe_align_block_size.py">vLLM · moe_align_block_size.py</a> / <a href="https://github.com/vllm-project/vllm/blob/main/csrc/moe/moe_align_sum_kernels.cu">CUDA alignment kernels</a><small>全局专家分组索引、padding 与 scatter 映射。</small></li>
+    <li><a href="https://docs.nvidia.com/cutlass/latest/media/docs/cpp/grouped_scheduler.html">CUTLASS · Grouped Kernel Scheduler</a> / <a href="https://docs.nvidia.com/cutlass/latest/media/docs/cpp/efficient_gemm.html">Efficient GEMM in CUDA</a><small>persistent tile 调度与 shared memory / 寄存器双缓冲原理。</small></li>
+    <li><a href="https://github.com/deepseek-ai/DeepGEMM">DeepGEMM</a> / <a href="https://github.com/deepseek-ai/DeepEP">DeepEP</a><small>contiguous / masked grouped GEMM 接口与无 CPU 同步 dispatch / combine。</small></li>
+    <li><a href="../../hardware/2026-10-15-ldg-bandwidth-explained.html">Zeus518硬件 - LDG 带宽：从 RTL 到 2.14 TB/s</a> / <a href="../../hardware/2026-11-13-glm53-moe-ldg-mc-row-alignment.html">LDG、MC 行冲突与权重分配</a><small>3D-DRAM 直连 PE 的 2.14 TB/s 供数带宽、miniblock 供数周期与 1 MiB 权重对齐依据。</small></li>
     <li><a href="../../compiler/2026-11-16-stream-topk-gather.html">TritonShared - StreamTopKGather：让 TopK、Gather 与 VP 交错执行</a><small>Router 端 CT 派发、VP 队列交错与双核 Trace 分析。</small></li>
-    <li><a href="2026-11-02-moe-ffn-throughput.html">GLM5.3Flash - AF分离最大MOE FFN吞吐评估</a> / <a href="2026-11-05-moe-benchmark-methodology.html">测评口径与 PR #643 基线</a><small>独立维护的性能测评报告与冻结口径说明；本次更新不修改吞吐页。</small></li>
+    <li><a href="2026-11-02-moe-ffn-throughput.html">GLM5.3Flash - AF分离最大MOE FFN吞吐评估</a> / <a href="2026-11-05-moe-benchmark-methodology.html">测评口径与 PR #643 基线</a><small>独立维护的性能测评报告与冻结测评口径。</small></li>
   </ol>
-  <noscript><p class="notice">JavaScript 未启用。正文、容量表与 42 层完整统计表仍可直接阅读；交互图停留在默认 BS128 状态。</p></noscript>
+  <noscript><p class="notice">JavaScript 未启用。正文、容量表与 42 层完整统计表仍可直接阅读。</p></noscript>
 </section>
-<footer class="footer"><a href="../../../index.html">← 返回 Notes · 模型部署</a><span>GLM5.3Flash · 创建 2026-11-11 · 策略更新 2026-12-02</span></footer>
+<footer class="footer"><a href="../../../index.html">← 返回 Notes · 模型部署</a><span>GLM5.3Flash · 创建 2026-11-11 · 重构更新 2026-12-02</span></footer>
 </main>
 </div>
 <script>
 (() => {
-  // Single source of truth: read the 42-layer static table directly.
+  // Single source of truth: parse the 42-layer static table directly.
   const rows = [...document.querySelectorAll('#counts-table tr')].map(row => {
     const cells = [...row.cells].map(cell => Number(cell.textContent.replace(/[^0-9.\-]/g, '')));
     const [bs, ownerG, winG, m4G, m6G, winW, m4W, m6W] = cells;
@@ -519,7 +419,6 @@ Mandatory correctness &amp; hygiene gates:
       chart.append(svg('text', {x: 48, y: y(tick) + 4, 'text-anchor': 'end'}, String(tick)));
     }
     if (isWeight) {
-      // Unmerged M=1 baseline reference at 48.0 MiB/tok.
       chart.append(svg('line', {x1: 58, x2: 730, y1: y(48), y2: y(48), stroke: '#c5a596', 'stroke-dasharray': '4 4'}));
       chart.append(svg('text', {x: 726, y: y(48) - 5, 'text-anchor': 'end', fill: '#994627'}, '不合组 M=1 基线：48.0 MiB/tok'));
     }
@@ -528,9 +427,8 @@ Mandatory correctness &amp; hygiene gates:
     }
     chart.append(svg('text', {x: 58, y: 16}, isWeight ? '每 token 权重读流量 (MiB/tok)' : '每层总组数（42 层均值，8 EP-core）'));
     chart.append(svg('text', {x: 730, y: 286, 'text-anchor': 'end'}, '总 batch size (4 card)'));
-    // Mark BS56 M6 production switch threshold.
     chart.append(svg('line', {x1: x(56), x2: x(56), y1: 28, y2: 246, stroke: '#bdd7ce', 'stroke-dasharray': '2 3'}));
-    chart.append(svg('text', {x: x(56) + 4, y: 40, fill: '#146c65'}, 'BS56 切 M6'));
+    chart.append(svg('text', {x: x(56) + 5, y: isWeight ? 56 : 42, fill: '#146c65'}, 'BS56 切 M6'));
 
     const keys = isWeight
       ? [['owner', 'ownerW'], ['win', 'winW'], ['m4', 'm4W'], ['m6', 'm6W']]
@@ -594,16 +492,16 @@ Mandatory correctness &amp; hygiene gates:
       html: '<div><p class="group-label">窗口 A · M2（6 MiB）</p><div class="token-group"><span class="token">t2</span><span class="token">t9</span></div></div>'
           + '<div><p class="group-label">窗口 B · M2（6 MiB）</p><div class="token-group"><span class="token owner-b">t25</span><span class="token owner-b">t33</span></div></div>'
           + '<div><p class="group-label">窗口 C · M2（6 MiB）</p><div class="token-group"><span class="token owner-c">t50</span><span class="token owner-c">t61</span></div></div>',
-      text: '<strong>3 组 M2 → 读 18 MiB 权重（3.0 MiB/token）。</strong>每次窗口结束被迫提交尾组，同一专家的 Gate/Up/Down 权重被反复读了 3 遍。'
+      text: '<strong>3 组 M2 → 读 18 MiB 权重（3.0 MiB/token）。</strong>窗口边界把同一专家硬拆 3 次，权重被反复重读。'
     },
     global4: {
       html: '<div><p class="group-label">跨窗组 1 · M4（6 MiB）</p><div class="token-group"><span class="token">t2</span><span class="token">t9</span><span class="token owner-b">t25</span><span class="token owner-b">t33</span></div></div>'
           + '<div><p class="group-label">跨窗尾组 · M2（6 MiB）</p><div class="token-group"><span class="token owner-c">t50</span><span class="token owner-c">t61</span></div></div>',
-      text: '<strong>1 组 M4 + 1 组 M2 → 读 12 MiB 权重（2.0 MiB/token，省 33%）。</strong>消除窗口切分后少读 1 遍权重，但超过 4 行仍要拆成 M4 + M2 两次遍历。'
+      text: '<strong>1 组 M4 + 1 组 M2 → 读 12 MiB 权重（2.0 MiB/token，省 33%）。</strong>打破窗口后少读 1 遍权重，但超过 4 行仍要拆成 M4 + M2 两次遍历。'
     },
     global6: {
       html: '<div><p class="group-label">跨窗整组 · M6（6 MiB）</p><div class="token-group"><span class="token">t2</span><span class="token">t9</span><span class="token owner-b">t25</span><span class="token owner-b">t33</span><span class="token owner-c">t50</span><span class="token owner-c">t61</span></div></div>',
-      text: '<strong>仅 1 组 M6 → 读 6 MiB 权重（1.0 MiB/token，较窗口省 67%、较 M4 再省 50%）。</strong>直接按需从外存 gather 这 6 行 FP8 激活，双槽仍装得进 512 KiB L2。'
+      text: '<strong>仅 1 组 M6 → 读 6 MiB 权重（1.0 MiB/token，较窗口省 67%、较 M4 再省 50%）。</strong>直接按需从外存读取这 6 行 FP8 激活，双槽仍装得进 512 KiB L2。'
     }
   };
   for (const button of document.querySelectorAll('[data-mode]')) {
@@ -626,7 +524,6 @@ Mandatory correctness &amp; hygiene gates:
     const wireOldKiB = 16 * capacity * oldRowBytes / 1024;
     const sidecarCoreKiB = hasSidecar ? (16 * capacity * 40 * 2 / 1024) : 0;
     const masksFp32KiB = hasSidecar ? (40 * 16 * capacity * 4 / 1024) : 0;
-    // Double-buffered core tensors: 2 * (4 + 4 + 0.5 + 16 + 8) = 65 KiB per M row
     const m4Work = Math.round(260 + masksFp32KiB);
     const m6Work = Math.round(390 + masksFp32KiB);
     const m8Work = Math.round(520 + masksFp32KiB);
