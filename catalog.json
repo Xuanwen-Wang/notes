@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-01",
+  "updated": "2026-12-02",
   "site_url": "https://xuanwen-wang.github.io/notes/",
   "resources": [
     "assets/compiler/20261116-stream-topk-gather",
@@ -54,10 +54,10 @@
       "file": "articles/deployment/glm53-flash/2026-11-11-routed-global-grouping.html",
       "category": "deployment",
       "model": "GLM5.3Flash",
-      "title": "GLM5.3Flash - 大 batch MoE 合组：NVIDIA GPU 调研与 Router/Routed ABI 设计",
-      "description": "GPU 如何用有限 shared memory 处理全局专家分组；拆解 Zeus 的 BS40 跳涨，设计 Router 索引 sidecar、全 batch M4 合组与双槽流水，附容量和离线组数交互图。",
-      "date": "2026-11-11",
-      "tags": ["GLM5.3Flash", "MoE", "NVIDIA", "Router", "Routed", "ABI", "SRAM", "方案设计"],
+      "title": "GLM5.3Flash - 大 batch MoE 合组与流水策略：NVIDIA 调研、M6 分桶与软硬件取舍",
+      "description": "保留 NVIDIA GPU 调研，从 Zeus3 权重流量与供数拐点出发，系统更新 FP8 线缆直读、纯 VP parity_masks、Routed M6/M4/M2 分桶、Reduce ring4 流式重构及 512 KiB L2 软硬件取舍。",
+      "date": "2026-12-02",
+      "tags": ["GLM5.3Flash", "MoE", "NVIDIA", "M6分桶", "FP8直读", "Reduce流式", "SRAM", "软硬件取舍"],
       "created": "2026-11-11",
       "created_source": "git",
       "aliases": ["models/glm53-flash/routed-global-grouping.html"]
