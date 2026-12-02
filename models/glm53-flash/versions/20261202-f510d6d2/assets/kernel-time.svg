@@ -1,0 +1,684 @@
+<svg role="img" aria-label="各阶段耗时 · 哪个阶段最耗时？" xmlns:xlink="http://www.w3.org/1999/xlink" width="892.8pt" height="388.8pt" viewBox="0 0 892.8 388.8" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.10.9, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="kernel-time-figure_1">
+  <g id="kernel-time-patch_1">
+   <path d="M 0 388.8
+L 892.8 388.8
+L 892.8 0
+L 0 0
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="kernel-time-axes_1">
+   <g id="kernel-time-patch_2">
+    <path d="M 43.92024 317.517165
+L 889.79976 317.517165
+L 889.79976 54.171803
+L 43.92024 54.171803
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g id="kernel-time-axes_2">
+    <g id="kernel-time-patch_3">
+     <path d="M 43.92024 54.171803
+L 889.79976 54.171803
+L 889.79976 54.171802
+L 43.92024 54.171802
+z
+" style="fill: #ffffff"/>
+    </g>
+    <g id="kernel-time-matplotlib.axis_1">
+     <g id="kernel-time-xtick_1">
+      <g id="kernel-time-line2d_1">
+       <defs>
+        <path id="kernel-time-mecb2e9e9a6" d="M 0 0
+L 0 -3.5
+" style="stroke: #49617c; stroke-width: 0.8"/>
+       </defs>
+       <g>
+        <use xlink:href="#kernel-time-mecb2e9e9a6" x="65.425652" y="54.171802" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+       </g>
+      </g>
+      <g id="kernel-time-text_1">
+       <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="65.425652" y="44.652115" transform="rotate(-0 65.425652 44.652115)">4</text>
+      </g>
+     </g>
+     <g id="kernel-time-xtick_2">
+      <g id="kernel-time-line2d_2">
+       <g>
+        <use xlink:href="#kernel-time-mecb2e9e9a6" x="122.773416" y="54.171802" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+       </g>
+      </g>
+      <g id="kernel-time-text_2">
+       <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="122.773416" y="44.652115" transform="rotate(-0 122.773416 44.652115)">6</text>
+      </g>
+     </g>
+     <g id="kernel-time-xtick_3">
+      <g id="kernel-time-line2d_3">
+       <g>
+        <use xlink:href="#kernel-time-mecb2e9e9a6" x="180.12118" y="54.171802" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+       </g>
+      </g>
+      <g id="kernel-time-text_3">
+       <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="180.12118" y="44.652115" transform="rotate(-0 180.12118 44.652115)">8</text>
+      </g>
+     </g>
+     <g id="kernel-time-xtick_4">
+      <g id="kernel-time-line2d_4">
+       <g>
+        <use xlink:href="#kernel-time-mecb2e9e9a6" x="237.468944" y="54.171802" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+       </g>
+      </g>
+      <g id="kernel-time-text_4">
+       <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="237.468944" y="44.652115" transform="rotate(-0 237.468944 44.652115)">10</text>
+      </g>
+     </g>
+     <g id="kernel-time-xtick_5">
+      <g id="kernel-time-line2d_5">
+       <g>
+        <use xlink:href="#kernel-time-mecb2e9e9a6" x="294.816708" y="54.171802" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+       </g>
+      </g>
+      <g id="kernel-time-text_5">
+       <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="294.816708" y="44.652115" transform="rotate(-0 294.816708 44.652115)">12</text>
+      </g>
+     </g>
+     <g id="kernel-time-xtick_6">
+      <g id="kernel-time-line2d_6">
+       <g>
+        <use xlink:href="#kernel-time-mecb2e9e9a6" x="352.164472" y="54.171802" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+       </g>
+      </g>
+      <g id="kernel-time-text_6">
+       <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="352.164472" y="44.652115" transform="rotate(-0 352.164472 44.652115)">14</text>
+      </g>
+     </g>
+     <g id="kernel-time-xtick_7">
+      <g id="kernel-time-line2d_7">
+       <g>
+        <use xlink:href="#kernel-time-mecb2e9e9a6" x="409.512236" y="54.171802" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+       </g>
+      </g>
+      <g id="kernel-time-text_7">
+       <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="409.512236" y="44.652115" transform="rotate(-0 409.512236 44.652115)">16</text>
+      </g>
+     </g>
+     <g id="kernel-time-xtick_8">
+      <g id="kernel-time-line2d_8">
+       <g>
+        <use xlink:href="#kernel-time-mecb2e9e9a6" x="466.86" y="54.171802" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+       </g>
+      </g>
+      <g id="kernel-time-text_8">
+       <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="466.86" y="44.652115" transform="rotate(-0 466.86 44.652115)">18</text>
+      </g>
+     </g>
+     <g id="kernel-time-xtick_9">
+      <g id="kernel-time-line2d_9">
+       <g>
+        <use xlink:href="#kernel-time-mecb2e9e9a6" x="524.207764" y="54.171802" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+       </g>
+      </g>
+      <g id="kernel-time-text_9">
+       <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="524.207764" y="44.652115" transform="rotate(-0 524.207764 44.652115)">20</text>
+      </g>
+     </g>
+     <g id="kernel-time-xtick_10">
+      <g id="kernel-time-line2d_10">
+       <g>
+        <use xlink:href="#kernel-time-mecb2e9e9a6" x="581.555528" y="54.171802" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+       </g>
+      </g>
+      <g id="kernel-time-text_10">
+       <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="581.555528" y="44.652115" transform="rotate(-0 581.555528 44.652115)">22</text>
+      </g>
+     </g>
+     <g id="kernel-time-xtick_11">
+      <g id="kernel-time-line2d_11">
+       <g>
+        <use xlink:href="#kernel-time-mecb2e9e9a6" x="638.903292" y="54.171802" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+       </g>
+      </g>
+      <g id="kernel-time-text_11">
+       <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="638.903292" y="44.652115" transform="rotate(-0 638.903292 44.652115)">24</text>
+      </g>
+     </g>
+     <g id="kernel-time-xtick_12">
+      <g id="kernel-time-line2d_12">
+       <g>
+        <use xlink:href="#kernel-time-mecb2e9e9a6" x="696.251056" y="54.171802" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+       </g>
+      </g>
+      <g id="kernel-time-text_12">
+       <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="696.251056" y="44.652115" transform="rotate(-0 696.251056 44.652115)">26</text>
+      </g>
+     </g>
+     <g id="kernel-time-xtick_13">
+      <g id="kernel-time-line2d_13">
+       <g>
+        <use xlink:href="#kernel-time-mecb2e9e9a6" x="753.59882" y="54.171802" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+       </g>
+      </g>
+      <g id="kernel-time-text_13">
+       <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="753.59882" y="44.652115" transform="rotate(-0 753.59882 44.652115)">28</text>
+      </g>
+     </g>
+     <g id="kernel-time-xtick_14">
+      <g id="kernel-time-line2d_14">
+       <g>
+        <use xlink:href="#kernel-time-mecb2e9e9a6" x="810.946584" y="54.171802" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+       </g>
+      </g>
+      <g id="kernel-time-text_14">
+       <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="810.946584" y="44.652115" transform="rotate(-0 810.946584 44.652115)">30</text>
+      </g>
+     </g>
+     <g id="kernel-time-xtick_15">
+      <g id="kernel-time-line2d_15">
+       <g>
+        <use xlink:href="#kernel-time-mecb2e9e9a6" x="868.294348" y="54.171802" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+       </g>
+      </g>
+      <g id="kernel-time-text_15">
+       <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="868.294348" y="44.652115" transform="rotate(-0 868.294348 44.652115)">32</text>
+      </g>
+     </g>
+     <g id="kernel-time-text_16">
+      <text style="font-size: 10px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="466.86" y="27.896802" transform="rotate(-0 466.86 27.896802)">归一化每卡 batch = 总 batch / 4</text>
+     </g>
+    </g>
+    <g id="kernel-time-matplotlib.axis_2"/>
+   </g>
+   <g id="kernel-time-matplotlib.axis_3">
+    <g id="kernel-time-xtick_16">
+     <g id="kernel-time-line2d_16">
+      <defs>
+       <path id="kernel-time-mc6863bb9b3" d="M 0 0
+L 0 3.5
+" style="stroke: #49617c; stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#kernel-time-mc6863bb9b3" x="65.425652" y="317.517165" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="kernel-time-text_17">
+      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="65.425652" y="333.272478" transform="rotate(-0 65.425652 333.272478)">16</text>
+     </g>
+    </g>
+    <g id="kernel-time-xtick_17">
+     <g id="kernel-time-line2d_17">
+      <g>
+       <use xlink:href="#kernel-time-mc6863bb9b3" x="122.773416" y="317.517165" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="kernel-time-text_18">
+      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="122.773416" y="333.272478" transform="rotate(-0 122.773416 333.272478)">24</text>
+     </g>
+    </g>
+    <g id="kernel-time-xtick_18">
+     <g id="kernel-time-line2d_18">
+      <g>
+       <use xlink:href="#kernel-time-mc6863bb9b3" x="180.12118" y="317.517165" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="kernel-time-text_19">
+      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="180.12118" y="333.272478" transform="rotate(-0 180.12118 333.272478)">32</text>
+     </g>
+    </g>
+    <g id="kernel-time-xtick_19">
+     <g id="kernel-time-line2d_19">
+      <g>
+       <use xlink:href="#kernel-time-mc6863bb9b3" x="237.468944" y="317.517165" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="kernel-time-text_20">
+      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="237.468944" y="333.272478" transform="rotate(-0 237.468944 333.272478)">40</text>
+     </g>
+    </g>
+    <g id="kernel-time-xtick_20">
+     <g id="kernel-time-line2d_20">
+      <g>
+       <use xlink:href="#kernel-time-mc6863bb9b3" x="294.816708" y="317.517165" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="kernel-time-text_21">
+      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="294.816708" y="333.272478" transform="rotate(-0 294.816708 333.272478)">48</text>
+     </g>
+    </g>
+    <g id="kernel-time-xtick_21">
+     <g id="kernel-time-line2d_21">
+      <g>
+       <use xlink:href="#kernel-time-mc6863bb9b3" x="352.164472" y="317.517165" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="kernel-time-text_22">
+      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="352.164472" y="333.272478" transform="rotate(-0 352.164472 333.272478)">56</text>
+     </g>
+    </g>
+    <g id="kernel-time-xtick_22">
+     <g id="kernel-time-line2d_22">
+      <g>
+       <use xlink:href="#kernel-time-mc6863bb9b3" x="409.512236" y="317.517165" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="kernel-time-text_23">
+      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="409.512236" y="333.272478" transform="rotate(-0 409.512236 333.272478)">64</text>
+     </g>
+    </g>
+    <g id="kernel-time-xtick_23">
+     <g id="kernel-time-line2d_23">
+      <g>
+       <use xlink:href="#kernel-time-mc6863bb9b3" x="466.86" y="317.517165" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="kernel-time-text_24">
+      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="466.86" y="333.272478" transform="rotate(-0 466.86 333.272478)">72</text>
+     </g>
+    </g>
+    <g id="kernel-time-xtick_24">
+     <g id="kernel-time-line2d_24">
+      <g>
+       <use xlink:href="#kernel-time-mc6863bb9b3" x="524.207764" y="317.517165" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="kernel-time-text_25">
+      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="524.207764" y="333.272478" transform="rotate(-0 524.207764 333.272478)">80</text>
+     </g>
+    </g>
+    <g id="kernel-time-xtick_25">
+     <g id="kernel-time-line2d_25">
+      <g>
+       <use xlink:href="#kernel-time-mc6863bb9b3" x="581.555528" y="317.517165" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="kernel-time-text_26">
+      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="581.555528" y="333.272478" transform="rotate(-0 581.555528 333.272478)">88</text>
+     </g>
+    </g>
+    <g id="kernel-time-xtick_26">
+     <g id="kernel-time-line2d_26">
+      <g>
+       <use xlink:href="#kernel-time-mc6863bb9b3" x="638.903292" y="317.517165" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="kernel-time-text_27">
+      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="638.903292" y="333.272478" transform="rotate(-0 638.903292 333.272478)">96</text>
+     </g>
+    </g>
+    <g id="kernel-time-xtick_27">
+     <g id="kernel-time-line2d_27">
+      <g>
+       <use xlink:href="#kernel-time-mc6863bb9b3" x="696.251056" y="317.517165" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="kernel-time-text_28">
+      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="696.251056" y="333.272478" transform="rotate(-0 696.251056 333.272478)">104</text>
+     </g>
+    </g>
+    <g id="kernel-time-xtick_28">
+     <g id="kernel-time-line2d_28">
+      <g>
+       <use xlink:href="#kernel-time-mc6863bb9b3" x="753.59882" y="317.517165" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="kernel-time-text_29">
+      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="753.59882" y="333.272478" transform="rotate(-0 753.59882 333.272478)">112</text>
+     </g>
+    </g>
+    <g id="kernel-time-xtick_29">
+     <g id="kernel-time-line2d_29">
+      <g>
+       <use xlink:href="#kernel-time-mc6863bb9b3" x="810.946584" y="317.517165" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="kernel-time-text_30">
+      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="810.946584" y="333.272478" transform="rotate(-0 810.946584 333.272478)">120</text>
+     </g>
+    </g>
+    <g id="kernel-time-xtick_30">
+     <g id="kernel-time-line2d_30">
+      <g>
+       <use xlink:href="#kernel-time-mc6863bb9b3" x="868.294348" y="317.517165" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="kernel-time-text_31">
+      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="868.294348" y="333.272478" transform="rotate(-0 868.294348 333.272478)">128</text>
+     </g>
+    </g>
+    <g id="kernel-time-text_32">
+     <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="466.86" y="356.547478" transform="rotate(-0 466.86 356.547478)">总 batch size（4 card）</text>
+    </g>
+   </g>
+   <g id="kernel-time-matplotlib.axis_4">
+    <g id="kernel-time-ytick_1">
+     <g id="kernel-time-line2d_31">
+      <path d="M 43.92024 317.517165
+L 889.79976 317.517165
+" clip-path="url(#kernel-time-p152239babe)" style="fill: none; stroke: #e3eaf2; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="kernel-time-line2d_32">
+      <defs>
+       <path id="kernel-time-mb630600054" d="M 0 0
+L -3.5 0
+" style="stroke: #49617c; stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#kernel-time-mb630600054" x="43.92024" y="317.517165" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="kernel-time-text_33">
+      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: end; fill: #49617c" x="36.92024" y="321.894822" transform="rotate(-0 36.92024 321.894822)">0</text>
+     </g>
+    </g>
+    <g id="kernel-time-ytick_2">
+     <g id="kernel-time-line2d_33">
+      <path d="M 43.92024 275.696569
+L 889.79976 275.696569
+" clip-path="url(#kernel-time-p152239babe)" style="fill: none; stroke: #e3eaf2; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="kernel-time-line2d_34">
+      <g>
+       <use xlink:href="#kernel-time-mb630600054" x="43.92024" y="275.696569" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="kernel-time-text_34">
+      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: end; fill: #49617c" x="36.92024" y="280.074226" transform="rotate(-0 36.92024 280.074226)">50</text>
+     </g>
+    </g>
+    <g id="kernel-time-ytick_3">
+     <g id="kernel-time-line2d_35">
+      <path d="M 43.92024 233.875973
+L 889.79976 233.875973
+" clip-path="url(#kernel-time-p152239babe)" style="fill: none; stroke: #e3eaf2; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="kernel-time-line2d_36">
+      <g>
+       <use xlink:href="#kernel-time-mb630600054" x="43.92024" y="233.875973" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="kernel-time-text_35">
+      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: end; fill: #49617c" x="36.92024" y="238.25363" transform="rotate(-0 36.92024 238.25363)">100</text>
+     </g>
+    </g>
+    <g id="kernel-time-ytick_4">
+     <g id="kernel-time-line2d_37">
+      <path d="M 43.92024 192.055377
+L 889.79976 192.055377
+" clip-path="url(#kernel-time-p152239babe)" style="fill: none; stroke: #e3eaf2; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="kernel-time-line2d_38">
+      <g>
+       <use xlink:href="#kernel-time-mb630600054" x="43.92024" y="192.055377" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="kernel-time-text_36">
+      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: end; fill: #49617c" x="36.92024" y="196.433034" transform="rotate(-0 36.92024 196.433034)">150</text>
+     </g>
+    </g>
+    <g id="kernel-time-ytick_5">
+     <g id="kernel-time-line2d_39">
+      <path d="M 43.92024 150.234781
+L 889.79976 150.234781
+" clip-path="url(#kernel-time-p152239babe)" style="fill: none; stroke: #e3eaf2; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="kernel-time-line2d_40">
+      <g>
+       <use xlink:href="#kernel-time-mb630600054" x="43.92024" y="150.234781" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="kernel-time-text_37">
+      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: end; fill: #49617c" x="36.92024" y="154.612438" transform="rotate(-0 36.92024 154.612438)">200</text>
+     </g>
+    </g>
+    <g id="kernel-time-ytick_6">
+     <g id="kernel-time-line2d_41">
+      <path d="M 43.92024 108.414185
+L 889.79976 108.414185
+" clip-path="url(#kernel-time-p152239babe)" style="fill: none; stroke: #e3eaf2; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="kernel-time-line2d_42">
+      <g>
+       <use xlink:href="#kernel-time-mb630600054" x="43.92024" y="108.414185" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="kernel-time-text_38">
+      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: end; fill: #49617c" x="36.92024" y="112.791842" transform="rotate(-0 36.92024 112.791842)">250</text>
+     </g>
+    </g>
+    <g id="kernel-time-ytick_7">
+     <g id="kernel-time-line2d_43">
+      <path d="M 43.92024 66.593589
+L 889.79976 66.593589
+" clip-path="url(#kernel-time-p152239babe)" style="fill: none; stroke: #e3eaf2; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="kernel-time-line2d_44">
+      <g>
+       <use xlink:href="#kernel-time-mb630600054" x="43.92024" y="66.593589" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="kernel-time-text_39">
+      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: end; fill: #49617c" x="36.92024" y="70.971246" transform="rotate(-0 36.92024 70.971246)">300</text>
+     </g>
+    </g>
+    <g id="kernel-time-text_40">
+     <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="12.085553" y="185.844484" transform="rotate(-90 12.085553 185.844484)">平均每层耗时（μs）</text>
+    </g>
+   </g>
+   <g id="kernel-time-line2d_45">
+    <path d="M 65.425652 301.188314
+L 122.773416 301.067034
+L 180.12118 301.067034
+L 237.468944 298.576618
+L 294.816708 299.400483
+L 352.164472 297.048075
+L 409.512236 297.048075
+L 466.86 292.121609
+L 524.207764 292.121609
+L 581.555528 288.623316
+L 638.903292 288.623316
+L 696.251056 282.960807
+L 753.59882 282.960807
+L 810.946584 281.097699
+L 868.294348 281.097699
+" clip-path="url(#kernel-time-p152239babe)" style="fill: none; stroke: #7856ad; stroke-width: 2.5; stroke-linecap: square"/>
+    <defs>
+     <path id="kernel-time-m4a924cdd6e" d="M 0 2.5
+C 0.663008 2.5 1.29895 2.236584 1.767767 1.767767
+C 2.236584 1.29895 2.5 0.663008 2.5 0
+C 2.5 -0.663008 2.236584 -1.29895 1.767767 -1.767767
+C 1.29895 -2.236584 0.663008 -2.5 0 -2.5
+C -0.663008 -2.5 -1.29895 -2.236584 -1.767767 -1.767767
+C -2.236584 -1.29895 -2.5 -0.663008 -2.5 0
+C -2.5 0.663008 -2.236584 1.29895 -1.767767 1.767767
+C -1.29895 2.236584 -0.663008 2.5 0 2.5
+z
+" style="stroke: #7856ad; stroke-width: 2"/>
+    </defs>
+    <g clip-path="url(#kernel-time-p152239babe)">
+     <use xlink:href="#kernel-time-m4a924cdd6e" x="65.425652" y="301.188314" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-m4a924cdd6e" x="122.773416" y="301.067034" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-m4a924cdd6e" x="180.12118" y="301.067034" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-m4a924cdd6e" x="237.468944" y="298.576618" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-m4a924cdd6e" x="294.816708" y="299.400483" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-m4a924cdd6e" x="352.164472" y="297.048075" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-m4a924cdd6e" x="409.512236" y="297.048075" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-m4a924cdd6e" x="466.86" y="292.121609" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-m4a924cdd6e" x="524.207764" y="292.121609" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-m4a924cdd6e" x="581.555528" y="288.623316" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-m4a924cdd6e" x="638.903292" y="288.623316" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-m4a924cdd6e" x="696.251056" y="282.960807" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-m4a924cdd6e" x="753.59882" y="282.960807" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-m4a924cdd6e" x="810.946584" y="281.097699" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-m4a924cdd6e" x="868.294348" y="281.097699" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+    </g>
+   </g>
+   <g id="kernel-time-line2d_46">
+    <path d="M 65.425652 258.002461
+L 122.773416 243.471559
+L 180.12118 226.304528
+L 237.468944 220.855821
+L 294.816708 209.17682
+L 352.164472 196.452058
+L 409.512236 182.39795
+L 466.86 169.841724
+L 524.207764 160.952907
+L 581.555528 148.966637
+L 638.903292 138.055615
+L 696.251056 124.447741
+L 753.59882 116.010773
+L 810.946584 98.470574
+L 868.294348 90.06309
+" clip-path="url(#kernel-time-p152239babe)" style="fill: none; stroke: #d85b43; stroke-width: 2.5; stroke-linecap: square"/>
+    <defs>
+     <path id="kernel-time-mc06e842d91" d="M 0 2.5
+C 0.663008 2.5 1.29895 2.236584 1.767767 1.767767
+C 2.236584 1.29895 2.5 0.663008 2.5 0
+C 2.5 -0.663008 2.236584 -1.29895 1.767767 -1.767767
+C 1.29895 -2.236584 0.663008 -2.5 0 -2.5
+C -0.663008 -2.5 -1.29895 -2.236584 -1.767767 -1.767767
+C -2.236584 -1.29895 -2.5 -0.663008 -2.5 0
+C -2.5 0.663008 -2.236584 1.29895 -1.767767 1.767767
+C -1.29895 2.236584 -0.663008 2.5 0 2.5
+z
+" style="stroke: #d85b43; stroke-width: 2"/>
+    </defs>
+    <g clip-path="url(#kernel-time-p152239babe)">
+     <use xlink:href="#kernel-time-mc06e842d91" x="65.425652" y="258.002461" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-mc06e842d91" x="122.773416" y="243.471559" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-mc06e842d91" x="180.12118" y="226.304528" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-mc06e842d91" x="237.468944" y="220.855821" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-mc06e842d91" x="294.816708" y="209.17682" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-mc06e842d91" x="352.164472" y="196.452058" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-mc06e842d91" x="409.512236" y="182.39795" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-mc06e842d91" x="466.86" y="169.841724" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-mc06e842d91" x="524.207764" y="160.952907" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-mc06e842d91" x="581.555528" y="148.966637" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-mc06e842d91" x="638.903292" y="138.055615" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-mc06e842d91" x="696.251056" y="124.447741" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-mc06e842d91" x="753.59882" y="116.010773" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-mc06e842d91" x="810.946584" y="98.470574" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-mc06e842d91" x="868.294348" y="90.06309" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+    </g>
+   </g>
+   <g id="kernel-time-line2d_47">
+    <path d="M 65.425652 300.131886
+L 122.773416 293.531899
+L 180.12118 287.802583
+L 237.468944 280.24663
+L 294.816708 274.568012
+L 352.164472 268.68493
+L 409.512236 262.823839
+L 466.86 256.718912
+L 524.207764 251.396075
+L 581.555528 244.983904
+L 638.903292 238.478029
+L 696.251056 231.764104
+L 753.59882 225.886361
+L 810.946584 220.165028
+L 868.294348 213.880457
+" clip-path="url(#kernel-time-p152239babe)" style="fill: none; stroke: #0d8d7b; stroke-width: 2.5; stroke-linecap: square"/>
+    <defs>
+     <path id="kernel-time-m98abdd7638" d="M 0 2.5
+C 0.663008 2.5 1.29895 2.236584 1.767767 1.767767
+C 2.236584 1.29895 2.5 0.663008 2.5 0
+C 2.5 -0.663008 2.236584 -1.29895 1.767767 -1.767767
+C 1.29895 -2.236584 0.663008 -2.5 0 -2.5
+C -0.663008 -2.5 -1.29895 -2.236584 -1.767767 -1.767767
+C -2.236584 -1.29895 -2.5 -0.663008 -2.5 0
+C -2.5 0.663008 -2.236584 1.29895 -1.767767 1.767767
+C -1.29895 2.236584 -0.663008 2.5 0 2.5
+z
+" style="stroke: #0d8d7b; stroke-width: 2"/>
+    </defs>
+    <g clip-path="url(#kernel-time-p152239babe)">
+     <use xlink:href="#kernel-time-m98abdd7638" x="65.425652" y="300.131886" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-m98abdd7638" x="122.773416" y="293.531899" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-m98abdd7638" x="180.12118" y="287.802583" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-m98abdd7638" x="237.468944" y="280.24663" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-m98abdd7638" x="294.816708" y="274.568012" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-m98abdd7638" x="352.164472" y="268.68493" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-m98abdd7638" x="409.512236" y="262.823839" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-m98abdd7638" x="466.86" y="256.718912" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-m98abdd7638" x="524.207764" y="251.396075" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-m98abdd7638" x="581.555528" y="244.983904" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-m98abdd7638" x="638.903292" y="238.478029" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-m98abdd7638" x="696.251056" y="231.764104" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-m98abdd7638" x="753.59882" y="225.886361" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-m98abdd7638" x="810.946584" y="220.165028" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-time-m98abdd7638" x="868.294348" y="213.880457" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+    </g>
+   </g>
+   <g id="kernel-time-patch_4">
+    <path d="M 43.92024 317.517165
+L 43.92024 54.171803
+" style="fill: none; stroke: #b9c7d7; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="kernel-time-patch_5">
+    <path d="M 43.92024 317.517165
+L 889.79976 317.517165
+" style="fill: none; stroke: #b9c7d7; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="kernel-time-text_41">
+    <text style="font-weight: 700; font-size: 14px; font-family: 'Noto Sans CJK JP'; text-anchor: start; fill: #172b48" x="43.92024" y="14.171803" transform="rotate(-0 43.92024 14.171803)">各阶段耗时 · 哪个阶段最耗时？</text>
+   </g>
+   <g id="kernel-time-legend_1">
+    <g id="kernel-time-line2d_48">
+     <path d="M 52.02024 377.032768
+L 61.02024 377.032768
+L 70.02024 377.032768
+" style="fill: none; stroke: #7856ad; stroke-width: 2.5; stroke-linecap: square"/>
+     <g>
+      <use xlink:href="#kernel-time-m4a924cdd6e" x="61.02024" y="377.032768" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     </g>
+    </g>
+    <g id="kernel-time-text_42">
+     <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'; text-anchor: start; fill: #172b48" x="77.22024" y="380.182768" transform="rotate(-0 77.22024 380.182768)">Router + Shared</text>
+    </g>
+    <g id="kernel-time-line2d_49">
+     <path d="M 162.73149 377.032768
+L 171.73149 377.032768
+L 180.73149 377.032768
+" style="fill: none; stroke: #d85b43; stroke-width: 2.5; stroke-linecap: square"/>
+     <g>
+      <use xlink:href="#kernel-time-mc06e842d91" x="171.73149" y="377.032768" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     </g>
+    </g>
+    <g id="kernel-time-text_43">
+     <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'; text-anchor: start; fill: #172b48" x="187.93149" y="380.182768" transform="rotate(-0 187.93149 380.182768)">Routed</text>
+    </g>
+    <g id="kernel-time-line2d_50">
+     <path d="M 236.53149 377.032768
+L 245.53149 377.032768
+L 254.53149 377.032768
+" style="fill: none; stroke: #0d8d7b; stroke-width: 2.5; stroke-linecap: square"/>
+     <g>
+      <use xlink:href="#kernel-time-m98abdd7638" x="245.53149" y="377.032768" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     </g>
+    </g>
+    <g id="kernel-time-text_44">
+     <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'; text-anchor: start; fill: #172b48" x="261.73149" y="380.182768" transform="rotate(-0 261.73149 380.182768)">Reduce</text>
+    </g>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="kernel-time-p152239babe">
+   <rect x="43.92024" y="54.171803" width="845.87952" height="263.345363"/>
+  </clipPath>
+ </defs>
+</svg>

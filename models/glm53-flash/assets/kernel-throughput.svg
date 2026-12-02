@@ -369,7 +369,7 @@ L 0 3.5
      <g id="kernel-throughput-line2d_31">
       <path d="M 55.91024 317.517165
 L 889.79976 317.517165
-" clip-path="url(#kernel-throughput-p46a4d5626f)" style="fill: none; stroke: #e3eaf2; stroke-width: 0.8; stroke-linecap: square"/>
+" clip-path="url(#kernel-throughput-p9e23a61372)" style="fill: none; stroke: #e3eaf2; stroke-width: 0.8; stroke-linecap: square"/>
      </g>
      <g id="kernel-throughput-line2d_32">
       <defs>
@@ -387,130 +387,145 @@ L -3.5 0
     </g>
     <g id="kernel-throughput-ytick_2">
      <g id="kernel-throughput-line2d_33">
-      <path d="M 55.91024 281.552679
-L 889.79976 281.552679
-" clip-path="url(#kernel-throughput-p46a4d5626f)" style="fill: none; stroke: #e3eaf2; stroke-width: 0.8; stroke-linecap: square"/>
+      <path d="M 55.91024 284.997475
+L 889.79976 284.997475
+" clip-path="url(#kernel-throughput-p9e23a61372)" style="fill: none; stroke: #e3eaf2; stroke-width: 0.8; stroke-linecap: square"/>
      </g>
      <g id="kernel-throughput-line2d_34">
       <g>
-       <use xlink:href="#kernel-throughput-mb630600054" x="55.91024" y="281.552679" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+       <use xlink:href="#kernel-throughput-mb630600054" x="55.91024" y="284.997475" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="kernel-throughput-text_34">
-      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: end; fill: #49617c" x="48.91024" y="285.930335" transform="rotate(-0 48.91024 285.930335)">2500</text>
+      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: end; fill: #49617c" x="48.91024" y="289.375131" transform="rotate(-0 48.91024 289.375131)">2500</text>
      </g>
     </g>
     <g id="kernel-throughput-ytick_3">
      <g id="kernel-throughput-line2d_35">
-      <path d="M 55.91024 245.588192
-L 889.79976 245.588192
-" clip-path="url(#kernel-throughput-p46a4d5626f)" style="fill: none; stroke: #e3eaf2; stroke-width: 0.8; stroke-linecap: square"/>
+      <path d="M 55.91024 252.477785
+L 889.79976 252.477785
+" clip-path="url(#kernel-throughput-p9e23a61372)" style="fill: none; stroke: #e3eaf2; stroke-width: 0.8; stroke-linecap: square"/>
      </g>
      <g id="kernel-throughput-line2d_36">
       <g>
-       <use xlink:href="#kernel-throughput-mb630600054" x="55.91024" y="245.588192" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+       <use xlink:href="#kernel-throughput-mb630600054" x="55.91024" y="252.477785" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="kernel-throughput-text_35">
-      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: end; fill: #49617c" x="48.91024" y="249.965848" transform="rotate(-0 48.91024 249.965848)">5000</text>
+      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: end; fill: #49617c" x="48.91024" y="256.855441" transform="rotate(-0 48.91024 256.855441)">5000</text>
      </g>
     </g>
     <g id="kernel-throughput-ytick_4">
      <g id="kernel-throughput-line2d_37">
-      <path d="M 55.91024 209.623706
-L 889.79976 209.623706
-" clip-path="url(#kernel-throughput-p46a4d5626f)" style="fill: none; stroke: #e3eaf2; stroke-width: 0.8; stroke-linecap: square"/>
+      <path d="M 55.91024 219.958094
+L 889.79976 219.958094
+" clip-path="url(#kernel-throughput-p9e23a61372)" style="fill: none; stroke: #e3eaf2; stroke-width: 0.8; stroke-linecap: square"/>
      </g>
      <g id="kernel-throughput-line2d_38">
       <g>
-       <use xlink:href="#kernel-throughput-mb630600054" x="55.91024" y="209.623706" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+       <use xlink:href="#kernel-throughput-mb630600054" x="55.91024" y="219.958094" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="kernel-throughput-text_36">
-      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: end; fill: #49617c" x="48.91024" y="214.001362" transform="rotate(-0 48.91024 214.001362)">7500</text>
+      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: end; fill: #49617c" x="48.91024" y="224.335751" transform="rotate(-0 48.91024 224.335751)">7500</text>
      </g>
     </g>
     <g id="kernel-throughput-ytick_5">
      <g id="kernel-throughput-line2d_39">
-      <path d="M 55.91024 173.659219
-L 889.79976 173.659219
-" clip-path="url(#kernel-throughput-p46a4d5626f)" style="fill: none; stroke: #e3eaf2; stroke-width: 0.8; stroke-linecap: square"/>
+      <path d="M 55.91024 187.438404
+L 889.79976 187.438404
+" clip-path="url(#kernel-throughput-p9e23a61372)" style="fill: none; stroke: #e3eaf2; stroke-width: 0.8; stroke-linecap: square"/>
      </g>
      <g id="kernel-throughput-line2d_40">
       <g>
-       <use xlink:href="#kernel-throughput-mb630600054" x="55.91024" y="173.659219" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+       <use xlink:href="#kernel-throughput-mb630600054" x="55.91024" y="187.438404" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="kernel-throughput-text_37">
-      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: end; fill: #49617c" x="48.91024" y="178.036875" transform="rotate(-0 48.91024 178.036875)">10000</text>
+      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: end; fill: #49617c" x="48.91024" y="191.81606" transform="rotate(-0 48.91024 191.81606)">10000</text>
      </g>
     </g>
     <g id="kernel-throughput-ytick_6">
      <g id="kernel-throughput-line2d_41">
-      <path d="M 55.91024 137.694732
-L 889.79976 137.694732
-" clip-path="url(#kernel-throughput-p46a4d5626f)" style="fill: none; stroke: #e3eaf2; stroke-width: 0.8; stroke-linecap: square"/>
+      <path d="M 55.91024 154.918714
+L 889.79976 154.918714
+" clip-path="url(#kernel-throughput-p9e23a61372)" style="fill: none; stroke: #e3eaf2; stroke-width: 0.8; stroke-linecap: square"/>
      </g>
      <g id="kernel-throughput-line2d_42">
       <g>
-       <use xlink:href="#kernel-throughput-mb630600054" x="55.91024" y="137.694732" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+       <use xlink:href="#kernel-throughput-mb630600054" x="55.91024" y="154.918714" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="kernel-throughput-text_38">
-      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: end; fill: #49617c" x="48.91024" y="142.072389" transform="rotate(-0 48.91024 142.072389)">12500</text>
+      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: end; fill: #49617c" x="48.91024" y="159.29637" transform="rotate(-0 48.91024 159.29637)">12500</text>
      </g>
     </g>
     <g id="kernel-throughput-ytick_7">
      <g id="kernel-throughput-line2d_43">
-      <path d="M 55.91024 101.730246
-L 889.79976 101.730246
-" clip-path="url(#kernel-throughput-p46a4d5626f)" style="fill: none; stroke: #e3eaf2; stroke-width: 0.8; stroke-linecap: square"/>
+      <path d="M 55.91024 122.399024
+L 889.79976 122.399024
+" clip-path="url(#kernel-throughput-p9e23a61372)" style="fill: none; stroke: #e3eaf2; stroke-width: 0.8; stroke-linecap: square"/>
      </g>
      <g id="kernel-throughput-line2d_44">
       <g>
-       <use xlink:href="#kernel-throughput-mb630600054" x="55.91024" y="101.730246" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+       <use xlink:href="#kernel-throughput-mb630600054" x="55.91024" y="122.399024" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="kernel-throughput-text_39">
-      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: end; fill: #49617c" x="48.91024" y="106.107902" transform="rotate(-0 48.91024 106.107902)">15000</text>
+      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: end; fill: #49617c" x="48.91024" y="126.77668" transform="rotate(-0 48.91024 126.77668)">15000</text>
      </g>
     </g>
     <g id="kernel-throughput-ytick_8">
      <g id="kernel-throughput-line2d_45">
-      <path d="M 55.91024 65.765759
-L 889.79976 65.765759
-" clip-path="url(#kernel-throughput-p46a4d5626f)" style="fill: none; stroke: #e3eaf2; stroke-width: 0.8; stroke-linecap: square"/>
+      <path d="M 55.91024 89.879333
+L 889.79976 89.879333
+" clip-path="url(#kernel-throughput-p9e23a61372)" style="fill: none; stroke: #e3eaf2; stroke-width: 0.8; stroke-linecap: square"/>
      </g>
      <g id="kernel-throughput-line2d_46">
       <g>
-       <use xlink:href="#kernel-throughput-mb630600054" x="55.91024" y="65.765759" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+       <use xlink:href="#kernel-throughput-mb630600054" x="55.91024" y="89.879333" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="kernel-throughput-text_40">
-      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: end; fill: #49617c" x="48.91024" y="70.143415" transform="rotate(-0 48.91024 70.143415)">17500</text>
+      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: end; fill: #49617c" x="48.91024" y="94.256989" transform="rotate(-0 48.91024 94.256989)">17500</text>
      </g>
     </g>
-    <g id="kernel-throughput-text_41">
+    <g id="kernel-throughput-ytick_9">
+     <g id="kernel-throughput-line2d_47">
+      <path d="M 55.91024 57.359643
+L 889.79976 57.359643
+" clip-path="url(#kernel-throughput-p9e23a61372)" style="fill: none; stroke: #e3eaf2; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="kernel-throughput-line2d_48">
+      <g>
+       <use xlink:href="#kernel-throughput-mb630600054" x="55.91024" y="57.359643" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="kernel-throughput-text_41">
+      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: end; fill: #49617c" x="48.91024" y="61.737299" transform="rotate(-0 48.91024 61.737299)">20000</text>
+     </g>
+    </g>
+    <g id="kernel-throughput-text_42">
      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="11.865553" y="185.844484" transform="rotate(-90 11.865553 185.844484)">tokens/s/card（阶段等效）</text>
     </g>
    </g>
-   <g id="kernel-throughput-line2d_47">
-    <path d="M 77.110821 247.33785
-L 133.645704 213.024295
-L 190.180586 178.193339
-L 246.715469 166.261294
-L 303.250352 127.755991
-L 359.785235 121.57213
-L 416.320117 93.579982
-L 472.855 114.459428
-L 529.389883 91.897457
-L 585.924765 99.383825
-L 642.459648 79.553521
-L 698.994531 101.966108
-L 755.529414 85.385258
-L 812.064296 81.527785
-L 868.599179 65.79516
-" clip-path="url(#kernel-throughput-p46a4d5626f)" style="fill: none; stroke: #7856ad; stroke-width: 2.5; stroke-linecap: square"/>
+   <g id="kernel-throughput-line2d_49">
+    <path d="M 77.110821 254.059855
+L 133.645704 223.032965
+L 190.180586 191.538231
+L 246.715469 180.749077
+L 303.250352 145.931938
+L 359.785235 140.340387
+L 416.320117 115.029419
+L 472.855 133.908963
+L 529.389883 113.508051
+L 585.924765 120.277351
+L 642.459648 102.346458
+L 698.994531 122.612294
+L 755.529414 107.619612
+L 812.064296 104.13162
+L 868.599179 89.905917
+" clip-path="url(#kernel-throughput-p9e23a61372)" style="fill: none; stroke: #7856ad; stroke-width: 2.5; stroke-linecap: square"/>
     <defs>
      <path id="kernel-throughput-m4a924cdd6e" d="M 0 2.5
 C 0.663008 2.5 1.29895 2.236584 1.767767 1.767767
@@ -524,41 +539,41 @@ C -1.29895 2.236584 -0.663008 2.5 0 2.5
 z
 " style="stroke: #7856ad; stroke-width: 2"/>
     </defs>
-    <g clip-path="url(#kernel-throughput-p46a4d5626f)">
-     <use xlink:href="#kernel-throughput-m4a924cdd6e" x="77.110821" y="247.33785" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-m4a924cdd6e" x="133.645704" y="213.024295" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-m4a924cdd6e" x="190.180586" y="178.193339" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-m4a924cdd6e" x="246.715469" y="166.261294" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-m4a924cdd6e" x="303.250352" y="127.755991" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-m4a924cdd6e" x="359.785235" y="121.57213" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-m4a924cdd6e" x="416.320117" y="93.579982" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-m4a924cdd6e" x="472.855" y="114.459428" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-m4a924cdd6e" x="529.389883" y="91.897457" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-m4a924cdd6e" x="585.924765" y="99.383825" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-m4a924cdd6e" x="642.459648" y="79.553521" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-m4a924cdd6e" x="698.994531" y="101.966108" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-m4a924cdd6e" x="755.529414" y="85.385258" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-m4a924cdd6e" x="812.064296" y="81.527785" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-m4a924cdd6e" x="868.599179" y="65.79516" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+    <g clip-path="url(#kernel-throughput-p9e23a61372)">
+     <use xlink:href="#kernel-throughput-m4a924cdd6e" x="77.110821" y="254.059855" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-m4a924cdd6e" x="133.645704" y="223.032965" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-m4a924cdd6e" x="190.180586" y="191.538231" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-m4a924cdd6e" x="246.715469" y="180.749077" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-m4a924cdd6e" x="303.250352" y="145.931938" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-m4a924cdd6e" x="359.785235" y="140.340387" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-m4a924cdd6e" x="416.320117" y="115.029419" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-m4a924cdd6e" x="472.855" y="133.908963" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-m4a924cdd6e" x="529.389883" y="113.508051" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-m4a924cdd6e" x="585.924765" y="120.277351" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-m4a924cdd6e" x="642.459648" y="102.346458" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-m4a924cdd6e" x="698.994531" y="122.612294" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-m4a924cdd6e" x="755.529414" y="107.619612" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-m4a924cdd6e" x="812.064296" y="104.13162" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-m4a924cdd6e" x="868.599179" y="89.905917" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
     </g>
    </g>
-   <g id="kernel-throughput-line2d_48">
-    <path d="M 77.110821 298.2623
-L 133.645704 294.302804
-L 190.180586 292.390217
-L 246.715469 287.878957
-L 303.250352 285.785285
-L 359.785235 284.387746
-L 416.320117 283.593119
-L 472.855 282.597586
-L 529.389883 280.920446
-L 585.924765 280.12356
-L 642.459648 279.204303
-L 698.994531 278.936952
-L 755.529414 277.708833
-L 812.064296 278.280731
-L 868.599179 277.21197
-" clip-path="url(#kernel-throughput-p46a4d5626f)" style="fill: none; stroke: #d85b43; stroke-width: 2.5; stroke-linecap: square"/>
+   <g id="kernel-throughput-line2d_50">
+    <path d="M 77.110821 300.106594
+L 133.645704 296.526352
+L 190.180586 294.796958
+L 246.715469 290.717802
+L 303.250352 288.824668
+L 359.785235 287.56099
+L 416.320117 286.842475
+L 472.855 285.942298
+L 529.389883 284.4258
+L 585.924765 283.705242
+L 642.459648 282.874034
+L 698.994531 282.632291
+L 755.529414 281.521806
+L 812.064296 282.038925
+L 868.599179 281.072533
+" clip-path="url(#kernel-throughput-p9e23a61372)" style="fill: none; stroke: #d85b43; stroke-width: 2.5; stroke-linecap: square"/>
     <defs>
      <path id="kernel-throughput-mc06e842d91" d="M 0 2.5
 C 0.663008 2.5 1.29895 2.236584 1.767767 1.767767
@@ -572,41 +587,41 @@ C -1.29895 2.236584 -0.663008 2.5 0 2.5
 z
 " style="stroke: #d85b43; stroke-width: 2"/>
     </defs>
-    <g clip-path="url(#kernel-throughput-p46a4d5626f)">
-     <use xlink:href="#kernel-throughput-mc06e842d91" x="77.110821" y="298.2623" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-mc06e842d91" x="133.645704" y="294.302804" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-mc06e842d91" x="190.180586" y="292.390217" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-mc06e842d91" x="246.715469" y="287.878957" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-mc06e842d91" x="303.250352" y="285.785285" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-mc06e842d91" x="359.785235" y="284.387746" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-mc06e842d91" x="416.320117" y="283.593119" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-mc06e842d91" x="472.855" y="282.597586" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-mc06e842d91" x="529.389883" y="280.920446" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-mc06e842d91" x="585.924765" y="280.12356" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-mc06e842d91" x="642.459648" y="279.204303" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-mc06e842d91" x="698.994531" y="278.936952" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-mc06e842d91" x="755.529414" y="277.708833" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-mc06e842d91" x="812.064296" y="278.280731" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-mc06e842d91" x="868.599179" y="277.21197" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+    <g clip-path="url(#kernel-throughput-p9e23a61372)">
+     <use xlink:href="#kernel-throughput-mc06e842d91" x="77.110821" y="300.106594" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-mc06e842d91" x="133.645704" y="296.526352" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-mc06e842d91" x="190.180586" y="294.796958" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-mc06e842d91" x="246.715469" y="290.717802" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-mc06e842d91" x="303.250352" y="288.824668" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-mc06e842d91" x="359.785235" y="287.56099" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-mc06e842d91" x="416.320117" y="286.842475" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-mc06e842d91" x="472.855" y="285.942298" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-mc06e842d91" x="529.389883" y="284.4258" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-mc06e842d91" x="585.924765" y="283.705242" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-mc06e842d91" x="642.459648" y="282.874034" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-mc06e842d91" x="698.994531" y="282.632291" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-mc06e842d91" x="755.529414" y="281.521806" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-mc06e842d91" x="812.064296" y="282.038925" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-mc06e842d91" x="868.599179" y="281.072533" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
     </g>
    </g>
-   <g id="kernel-throughput-line2d_49">
-    <path d="M 77.110821 261.166327
-L 133.645704 258.608026
-L 190.180586 252.36735
-L 246.715469 253.766591
-L 303.250352 254.842173
-L 359.785235 254.442148
-L 416.320117 249.707202
-L 472.855 250.949409
-L 529.389883 250.767547
-L 585.924765 249.931373
-L 642.459648 248.08066
-L 698.994531 251.058532
-L 755.529414 248.457995
-L 812.064296 248.639337
-L 868.599179 246.080011
-" clip-path="url(#kernel-throughput-p46a4d5626f)" style="fill: none; stroke: #0d8d7b; stroke-width: 2.5; stroke-linecap: square"/>
+   <g id="kernel-throughput-line2d_51">
+    <path d="M 77.110821 257.915878
+L 133.645704 252.71582
+L 190.180586 247.774639
+L 246.715469 248.012864
+L 303.250352 245.139603
+L 359.785235 243.249676
+L 416.320117 241.735706
+L 472.855 240.823637
+L 529.389883 239.162059
+L 585.924765 238.946073
+L 642.459648 238.858536
+L 698.994531 238.975332
+L 755.529414 238.359341
+L 812.064296 237.689564
+L 868.599179 237.53122
+" clip-path="url(#kernel-throughput-p9e23a61372)" style="fill: none; stroke: #0d8d7b; stroke-width: 2.5; stroke-linecap: square"/>
     <defs>
      <path id="kernel-throughput-m98abdd7638" d="M 0 2.5
 C 0.663008 2.5 1.29895 2.236584 1.767767 1.767767
@@ -620,27 +635,27 @@ C -1.29895 2.236584 -0.663008 2.5 0 2.5
 z
 " style="stroke: #0d8d7b; stroke-width: 2"/>
     </defs>
-    <g clip-path="url(#kernel-throughput-p46a4d5626f)">
-     <use xlink:href="#kernel-throughput-m98abdd7638" x="77.110821" y="261.166327" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-m98abdd7638" x="133.645704" y="258.608026" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-m98abdd7638" x="190.180586" y="252.36735" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-m98abdd7638" x="246.715469" y="253.766591" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-m98abdd7638" x="303.250352" y="254.842173" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-m98abdd7638" x="359.785235" y="254.442148" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-m98abdd7638" x="416.320117" y="249.707202" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-m98abdd7638" x="472.855" y="250.949409" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-m98abdd7638" x="529.389883" y="250.767547" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-m98abdd7638" x="585.924765" y="249.931373" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-m98abdd7638" x="642.459648" y="248.08066" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-m98abdd7638" x="698.994531" y="251.058532" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-m98abdd7638" x="755.529414" y="248.457995" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-m98abdd7638" x="812.064296" y="248.639337" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
-     <use xlink:href="#kernel-throughput-m98abdd7638" x="868.599179" y="246.080011" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+    <g clip-path="url(#kernel-throughput-p9e23a61372)">
+     <use xlink:href="#kernel-throughput-m98abdd7638" x="77.110821" y="257.915878" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-m98abdd7638" x="133.645704" y="252.71582" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-m98abdd7638" x="190.180586" y="247.774639" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-m98abdd7638" x="246.715469" y="248.012864" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-m98abdd7638" x="303.250352" y="245.139603" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-m98abdd7638" x="359.785235" y="243.249676" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-m98abdd7638" x="416.320117" y="241.735706" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-m98abdd7638" x="472.855" y="240.823637" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-m98abdd7638" x="529.389883" y="239.162059" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-m98abdd7638" x="585.924765" y="238.946073" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-m98abdd7638" x="642.459648" y="238.858536" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-m98abdd7638" x="698.994531" y="238.975332" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-m98abdd7638" x="755.529414" y="238.359341" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-m98abdd7638" x="812.064296" y="237.689564" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-throughput-m98abdd7638" x="868.599179" y="237.53122" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
     </g>
    </g>
    <g id="kernel-throughput-patch_4">
     <path d="M 55.91024 317.517165
-L 55.91024 54.171803
+L 55.91024 54.171802
 " style="fill: none; stroke: #b9c7d7; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="kernel-throughput-patch_5">
@@ -648,11 +663,11 @@ L 55.91024 54.171803
 L 889.79976 317.517165
 " style="fill: none; stroke: #b9c7d7; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
-   <g id="kernel-throughput-text_42">
+   <g id="kernel-throughput-text_43">
     <text style="font-weight: 700; font-size: 14px; font-family: 'Noto Sans CJK JP'; text-anchor: start; fill: #172b48" x="55.91024" y="14.171803" transform="rotate(-0 55.91024 14.171803)">各个 kernel 的吞吐率 · 大 batch 是否进入平台期？</text>
    </g>
    <g id="kernel-throughput-legend_1">
-    <g id="kernel-throughput-line2d_50">
+    <g id="kernel-throughput-line2d_52">
      <path d="M 64.01024 377.032768
 L 73.01024 377.032768
 L 82.01024 377.032768
@@ -661,10 +676,10 @@ L 82.01024 377.032768
       <use xlink:href="#kernel-throughput-m4a924cdd6e" x="73.01024" y="377.032768" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
      </g>
     </g>
-    <g id="kernel-throughput-text_43">
+    <g id="kernel-throughput-text_44">
      <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'; text-anchor: start; fill: #172b48" x="89.21024" y="380.182768" transform="rotate(-0 89.21024 380.182768)">Router + Shared</text>
     </g>
-    <g id="kernel-throughput-line2d_51">
+    <g id="kernel-throughput-line2d_53">
      <path d="M 174.72149 377.032768
 L 183.72149 377.032768
 L 192.72149 377.032768
@@ -673,10 +688,10 @@ L 192.72149 377.032768
       <use xlink:href="#kernel-throughput-mc06e842d91" x="183.72149" y="377.032768" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
      </g>
     </g>
-    <g id="kernel-throughput-text_44">
+    <g id="kernel-throughput-text_45">
      <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'; text-anchor: start; fill: #172b48" x="199.92149" y="380.182768" transform="rotate(-0 199.92149 380.182768)">Routed</text>
     </g>
-    <g id="kernel-throughput-line2d_52">
+    <g id="kernel-throughput-line2d_54">
      <path d="M 248.52149 377.032768
 L 257.52149 377.032768
 L 266.52149 377.032768
@@ -685,14 +700,14 @@ L 266.52149 377.032768
       <use xlink:href="#kernel-throughput-m98abdd7638" x="257.52149" y="377.032768" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
      </g>
     </g>
-    <g id="kernel-throughput-text_45">
+    <g id="kernel-throughput-text_46">
      <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'; text-anchor: start; fill: #172b48" x="273.72149" y="380.182768" transform="rotate(-0 273.72149 380.182768)">Reduce</text>
     </g>
    </g>
   </g>
  </g>
  <defs>
-  <clipPath id="kernel-throughput-p46a4d5626f">
+  <clipPath id="kernel-throughput-p9e23a61372">
    <rect x="55.91024" y="54.171803" width="833.88952" height="263.345363"/>
   </clipPath>
  </defs>

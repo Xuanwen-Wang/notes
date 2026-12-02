@@ -387,144 +387,84 @@ L -3.5 0
     </g>
     <g id="kernel-growth-ytick_2">
      <g id="kernel-growth-line2d_33">
-      <path d="M 31.38024 285.977775
-L 889.79976 285.977775
+      <path d="M 31.38024 260.204969
+L 889.79976 260.204969
 " clip-path="url(#kernel-growth-p1537c5a682)" style="fill: none; stroke: #e3eaf2; stroke-width: 0.8; stroke-linecap: square"/>
      </g>
      <g id="kernel-growth-line2d_34">
       <g>
-       <use xlink:href="#kernel-growth-mb630600054" x="31.38024" y="285.977775" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+       <use xlink:href="#kernel-growth-mb630600054" x="31.38024" y="260.204969" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="kernel-growth-text_34">
-      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: end; fill: #49617c" x="24.38024" y="290.355432" transform="rotate(-0 24.38024 290.355432)">1</text>
+      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: end; fill: #49617c" x="24.38024" y="264.582625" transform="rotate(-0 24.38024 264.582625)">2</text>
      </g>
     </g>
     <g id="kernel-growth-ytick_3">
      <g id="kernel-growth-line2d_35">
-      <path d="M 31.38024 254.439548
-L 889.79976 254.439548
+      <path d="M 31.38024 202.893935
+L 889.79976 202.893935
 " clip-path="url(#kernel-growth-p1537c5a682)" style="fill: none; stroke: #e3eaf2; stroke-width: 0.8; stroke-linecap: square"/>
      </g>
      <g id="kernel-growth-line2d_36">
       <g>
-       <use xlink:href="#kernel-growth-mb630600054" x="31.38024" y="254.439548" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+       <use xlink:href="#kernel-growth-mb630600054" x="31.38024" y="202.893935" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="kernel-growth-text_35">
-      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: end; fill: #49617c" x="24.38024" y="258.817204" transform="rotate(-0 24.38024 258.817204)">2</text>
+      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: end; fill: #49617c" x="24.38024" y="207.271592" transform="rotate(-0 24.38024 207.271592)">4</text>
      </g>
     </g>
     <g id="kernel-growth-ytick_4">
      <g id="kernel-growth-line2d_37">
-      <path d="M 31.38024 222.90132
-L 889.79976 222.90132
+      <path d="M 31.38024 145.582902
+L 889.79976 145.582902
 " clip-path="url(#kernel-growth-p1537c5a682)" style="fill: none; stroke: #e3eaf2; stroke-width: 0.8; stroke-linecap: square"/>
      </g>
      <g id="kernel-growth-line2d_38">
       <g>
-       <use xlink:href="#kernel-growth-mb630600054" x="31.38024" y="222.90132" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+       <use xlink:href="#kernel-growth-mb630600054" x="31.38024" y="145.582902" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="kernel-growth-text_36">
-      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: end; fill: #49617c" x="24.38024" y="227.278976" transform="rotate(-0 24.38024 227.278976)">3</text>
+      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: end; fill: #49617c" x="24.38024" y="149.960558" transform="rotate(-0 24.38024 149.960558)">6</text>
      </g>
     </g>
     <g id="kernel-growth-ytick_5">
      <g id="kernel-growth-line2d_39">
-      <path d="M 31.38024 191.363093
-L 889.79976 191.363093
+      <path d="M 31.38024 88.271868
+L 889.79976 88.271868
 " clip-path="url(#kernel-growth-p1537c5a682)" style="fill: none; stroke: #e3eaf2; stroke-width: 0.8; stroke-linecap: square"/>
      </g>
      <g id="kernel-growth-line2d_40">
       <g>
-       <use xlink:href="#kernel-growth-mb630600054" x="31.38024" y="191.363093" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
+       <use xlink:href="#kernel-growth-mb630600054" x="31.38024" y="88.271868" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="kernel-growth-text_37">
-      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: end; fill: #49617c" x="24.38024" y="195.740749" transform="rotate(-0 24.38024 195.740749)">4</text>
+      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: end; fill: #49617c" x="24.38024" y="92.649524" transform="rotate(-0 24.38024 92.649524)">8</text>
      </g>
     </g>
-    <g id="kernel-growth-ytick_6">
-     <g id="kernel-growth-line2d_41">
-      <path d="M 31.38024 159.824865
-L 889.79976 159.824865
-" clip-path="url(#kernel-growth-p1537c5a682)" style="fill: none; stroke: #e3eaf2; stroke-width: 0.8; stroke-linecap: square"/>
-     </g>
-     <g id="kernel-growth-line2d_42">
-      <g>
-       <use xlink:href="#kernel-growth-mb630600054" x="31.38024" y="159.824865" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
-      </g>
-     </g>
-     <g id="kernel-growth-text_38">
-      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: end; fill: #49617c" x="24.38024" y="164.202521" transform="rotate(-0 24.38024 164.202521)">5</text>
-     </g>
-    </g>
-    <g id="kernel-growth-ytick_7">
-     <g id="kernel-growth-line2d_43">
-      <path d="M 31.38024 128.286637
-L 889.79976 128.286637
-" clip-path="url(#kernel-growth-p1537c5a682)" style="fill: none; stroke: #e3eaf2; stroke-width: 0.8; stroke-linecap: square"/>
-     </g>
-     <g id="kernel-growth-line2d_44">
-      <g>
-       <use xlink:href="#kernel-growth-mb630600054" x="31.38024" y="128.286637" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
-      </g>
-     </g>
-     <g id="kernel-growth-text_39">
-      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: end; fill: #49617c" x="24.38024" y="132.664294" transform="rotate(-0 24.38024 132.664294)">6</text>
-     </g>
-    </g>
-    <g id="kernel-growth-ytick_8">
-     <g id="kernel-growth-line2d_45">
-      <path d="M 31.38024 96.74841
-L 889.79976 96.74841
-" clip-path="url(#kernel-growth-p1537c5a682)" style="fill: none; stroke: #e3eaf2; stroke-width: 0.8; stroke-linecap: square"/>
-     </g>
-     <g id="kernel-growth-line2d_46">
-      <g>
-       <use xlink:href="#kernel-growth-mb630600054" x="31.38024" y="96.74841" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
-      </g>
-     </g>
-     <g id="kernel-growth-text_40">
-      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: end; fill: #49617c" x="24.38024" y="101.126066" transform="rotate(-0 24.38024 101.126066)">7</text>
-     </g>
-    </g>
-    <g id="kernel-growth-ytick_9">
-     <g id="kernel-growth-line2d_47">
-      <path d="M 31.38024 65.210182
-L 889.79976 65.210182
-" clip-path="url(#kernel-growth-p1537c5a682)" style="fill: none; stroke: #e3eaf2; stroke-width: 0.8; stroke-linecap: square"/>
-     </g>
-     <g id="kernel-growth-line2d_48">
-      <g>
-       <use xlink:href="#kernel-growth-mb630600054" x="31.38024" y="65.210182" style="fill: #49617c; stroke: #49617c; stroke-width: 0.8"/>
-      </g>
-     </g>
-     <g id="kernel-growth-text_41">
-      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: end; fill: #49617c" x="24.38024" y="69.587838" transform="rotate(-0 24.38024 69.587838)">8</text>
-     </g>
-    </g>
-    <g id="kernel-growth-text_42">
+    <g id="kernel-growth-text_38">
      <text style="font-size: 11px; font-family: 'Noto Sans CJK JP'; text-anchor: middle; fill: #49617c" x="11.755553" y="185.843903" transform="rotate(-90 11.755553 185.843903)">周期增长倍数（BS16 = 1）</text>
     </g>
    </g>
-   <g id="kernel-growth-line2d_49">
-    <path d="M 53.204465 285.977775
-L 111.402399 285.743531
-L 169.600332 285.743531
-L 227.798266 280.933436
-L 285.996199 282.524685
-L 344.194133 277.981145
-L 402.392066 277.981145
-L 460.59 268.465962
-L 518.787934 268.465962
-L 576.985867 261.709212
-L 635.183801 261.709212
-L 693.381734 250.772406
-L 751.579668 250.772406
-L 809.777601 247.173922
-L 867.975535 247.173922
+   <g id="kernel-growth-line2d_41">
+    <path d="M 53.204465 288.860486
+L 111.402399 288.647652
+L 169.600332 288.647652
+L 227.798266 284.277218
+L 285.996199 285.723021
+L 344.194133 281.594777
+L 402.392066 281.594777
+L 460.59 272.949317
+L 518.787934 272.949317
+L 576.985867 266.810159
+L 635.183801 266.810159
+L 693.381734 256.873018
+L 751.579668 256.873018
+L 809.777601 253.603449
+L 867.975535 253.603449
 " clip-path="url(#kernel-growth-p1537c5a682)" style="fill: none; stroke: #7856ad; stroke-width: 2.5; stroke-linecap: square"/>
     <defs>
      <path id="kernel-growth-m4a924cdd6e" d="M 0 2.5
@@ -540,39 +480,39 @@ z
 " style="stroke: #7856ad; stroke-width: 2"/>
     </defs>
     <g clip-path="url(#kernel-growth-p1537c5a682)">
-     <use xlink:href="#kernel-growth-m4a924cdd6e" x="53.204465" y="285.977775" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-m4a924cdd6e" x="111.402399" y="285.743531" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-m4a924cdd6e" x="169.600332" y="285.743531" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-m4a924cdd6e" x="227.798266" y="280.933436" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-m4a924cdd6e" x="285.996199" y="282.524685" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-m4a924cdd6e" x="344.194133" y="277.981145" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-m4a924cdd6e" x="402.392066" y="277.981145" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-m4a924cdd6e" x="460.59" y="268.465962" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-m4a924cdd6e" x="518.787934" y="268.465962" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-m4a924cdd6e" x="576.985867" y="261.709212" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-m4a924cdd6e" x="635.183801" y="261.709212" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-m4a924cdd6e" x="693.381734" y="250.772406" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-m4a924cdd6e" x="751.579668" y="250.772406" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-m4a924cdd6e" x="809.777601" y="247.173922" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-m4a924cdd6e" x="867.975535" y="247.173922" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-m4a924cdd6e" x="53.204465" y="288.860486" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-m4a924cdd6e" x="111.402399" y="288.647652" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-m4a924cdd6e" x="169.600332" y="288.647652" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-m4a924cdd6e" x="227.798266" y="284.277218" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-m4a924cdd6e" x="285.996199" y="285.723021" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-m4a924cdd6e" x="344.194133" y="281.594777" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-m4a924cdd6e" x="402.392066" y="281.594777" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-m4a924cdd6e" x="460.59" y="272.949317" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-m4a924cdd6e" x="518.787934" y="272.949317" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-m4a924cdd6e" x="576.985867" y="266.810159" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-m4a924cdd6e" x="635.183801" y="266.810159" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-m4a924cdd6e" x="693.381734" y="256.873018" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-m4a924cdd6e" x="751.579668" y="256.873018" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-m4a924cdd6e" x="809.777601" y="253.603449" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-m4a924cdd6e" x="867.975535" y="253.603449" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
     </g>
    </g>
-   <g id="kernel-growth-line2d_50">
-    <path d="M 53.204465 285.977775
-L 111.402399 278.277512
-L 169.600332 269.180303
-L 227.798266 266.292906
-L 285.996199 260.103931
-L 344.194133 253.360784
-L 402.392066 245.913185
-L 460.59 239.259348
-L 518.787934 234.548957
-L 576.985867 228.197153
-L 635.183801 222.415149
-L 693.381734 215.204019
-L 751.579668 210.733073
-L 809.777601 201.438113
-L 867.975535 196.982792
+   <g id="kernel-growth-line2d_42">
+    <path d="M 53.204465 288.860486
+L 111.402399 281.864055
+L 169.600332 273.598365
+L 227.798266 270.974886
+L 285.996199 265.351607
+L 344.194133 259.224808
+L 402.392066 252.457947
+L 460.59 246.412296
+L 518.787934 242.132452
+L 576.985867 236.361227
+L 635.183801 231.107719
+L 693.381734 224.555713
+L 751.579668 220.493428
+L 809.777601 212.048062
+L 867.975535 207.999974
 " clip-path="url(#kernel-growth-p1537c5a682)" style="fill: none; stroke: #d85b43; stroke-width: 2.5; stroke-linecap: square"/>
     <defs>
      <path id="kernel-growth-mc06e842d91" d="M 0 2.5
@@ -588,39 +528,39 @@ z
 " style="stroke: #d85b43; stroke-width: 2"/>
     </defs>
     <g clip-path="url(#kernel-growth-p1537c5a682)">
-     <use xlink:href="#kernel-growth-mc06e842d91" x="53.204465" y="285.977775" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-mc06e842d91" x="111.402399" y="278.277512" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-mc06e842d91" x="169.600332" y="269.180303" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-mc06e842d91" x="227.798266" y="266.292906" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-mc06e842d91" x="285.996199" y="260.103931" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-mc06e842d91" x="344.194133" y="253.360784" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-mc06e842d91" x="402.392066" y="245.913185" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-mc06e842d91" x="460.59" y="239.259348" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-mc06e842d91" x="518.787934" y="234.548957" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-mc06e842d91" x="576.985867" y="228.197153" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-mc06e842d91" x="635.183801" y="222.415149" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-mc06e842d91" x="693.381734" y="215.204019" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-mc06e842d91" x="751.579668" y="210.733073" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-mc06e842d91" x="809.777601" y="201.438113" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-mc06e842d91" x="867.975535" y="196.982792" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-mc06e842d91" x="53.204465" y="288.860486" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-mc06e842d91" x="111.402399" y="281.864055" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-mc06e842d91" x="169.600332" y="273.598365" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-mc06e842d91" x="227.798266" y="270.974886" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-mc06e842d91" x="285.996199" y="265.351607" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-mc06e842d91" x="344.194133" y="259.224808" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-mc06e842d91" x="402.392066" y="252.457947" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-mc06e842d91" x="460.59" y="246.412296" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-mc06e842d91" x="518.787934" y="242.132452" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-mc06e842d91" x="576.985867" y="236.361227" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-mc06e842d91" x="635.183801" y="231.107719" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-mc06e842d91" x="693.381734" y="224.555713" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-mc06e842d91" x="751.579668" y="220.493428" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-mc06e842d91" x="809.777601" y="212.048062" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-mc06e842d91" x="867.975535" y="207.999974" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
     </g>
    </g>
-   <g id="kernel-growth-line2d_51">
-    <path d="M 53.204465 285.977775
-L 111.402399 272.263121
-L 169.600332 262.958502
-L 227.798266 247.822296
-L 285.996199 232.448315
-L 344.194133 218.899789
-L 402.392066 212.681524
-L 460.59 197.376383
-L 518.787934 184.39123
-L 576.985867 172.890482
-L 635.183801 163.947887
-L 693.381734 143.696057
-L 751.579668 137.374266
-L 809.777601 123.998846
-L 867.975535 118.492896
+   <g id="kernel-growth-line2d_43">
+    <path d="M 53.204465 288.860486
+L 111.402399 277.98197
+L 169.600332 268.538549
+L 227.798266 256.084348
+L 285.996199 246.72449
+L 344.194133 237.027623
+L 402.392066 227.367002
+L 460.59 217.304475
+L 518.787934 208.531038
+L 576.985867 197.962091
+L 635.183801 187.238697
+L 693.381734 176.172382
+L 751.579668 166.484313
+L 809.777601 157.05405
+L 867.975535 146.695423
 " clip-path="url(#kernel-growth-p1537c5a682)" style="fill: none; stroke: #0d8d7b; stroke-width: 2.5; stroke-linecap: square"/>
     <defs>
      <path id="kernel-growth-m98abdd7638" d="M 0 2.5
@@ -636,39 +576,39 @@ z
 " style="stroke: #0d8d7b; stroke-width: 2"/>
     </defs>
     <g clip-path="url(#kernel-growth-p1537c5a682)">
-     <use xlink:href="#kernel-growth-m98abdd7638" x="53.204465" y="285.977775" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-m98abdd7638" x="111.402399" y="272.263121" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-m98abdd7638" x="169.600332" y="262.958502" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-m98abdd7638" x="227.798266" y="247.822296" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-m98abdd7638" x="285.996199" y="232.448315" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-m98abdd7638" x="344.194133" y="218.899789" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-m98abdd7638" x="402.392066" y="212.681524" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-m98abdd7638" x="460.59" y="197.376383" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-m98abdd7638" x="518.787934" y="184.39123" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-m98abdd7638" x="576.985867" y="172.890482" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-m98abdd7638" x="635.183801" y="163.947887" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-m98abdd7638" x="693.381734" y="143.696057" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-m98abdd7638" x="751.579668" y="137.374266" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-m98abdd7638" x="809.777601" y="123.998846" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
-     <use xlink:href="#kernel-growth-m98abdd7638" x="867.975535" y="118.492896" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-m98abdd7638" x="53.204465" y="288.860486" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-m98abdd7638" x="111.402399" y="277.98197" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-m98abdd7638" x="169.600332" y="268.538549" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-m98abdd7638" x="227.798266" y="256.084348" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-m98abdd7638" x="285.996199" y="246.72449" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-m98abdd7638" x="344.194133" y="237.027623" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-m98abdd7638" x="402.392066" y="227.367002" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-m98abdd7638" x="460.59" y="217.304475" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-m98abdd7638" x="518.787934" y="208.531038" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-m98abdd7638" x="576.985867" y="197.962091" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-m98abdd7638" x="635.183801" y="187.238697" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-m98abdd7638" x="693.381734" y="176.172382" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-m98abdd7638" x="751.579668" y="166.484313" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-m98abdd7638" x="809.777601" y="157.05405" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
+     <use xlink:href="#kernel-growth-m98abdd7638" x="867.975535" y="146.695423" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
     </g>
    </g>
-   <g id="kernel-growth-line2d_52">
-    <path d="M 53.204465 285.977775
-L 111.402399 270.208662
-L 169.600332 254.439548
-L 227.798266 238.670434
-L 285.996199 222.90132
-L 344.194133 207.132206
-L 402.392066 191.363093
-L 460.59 175.593979
-L 518.787934 159.824865
-L 576.985867 144.055751
-L 635.183801 128.286637
-L 693.381734 112.517524
-L 751.579668 96.74841
-L 809.777601 80.979296
-L 867.975535 65.210182
+   <g id="kernel-growth-line2d_44">
+    <path d="M 53.204465 288.860486
+L 111.402399 274.532728
+L 169.600332 260.204969
+L 227.798266 245.877211
+L 285.996199 231.549452
+L 344.194133 217.221694
+L 402.392066 202.893935
+L 460.59 188.566177
+L 518.787934 174.238418
+L 576.985867 159.91066
+L 635.183801 145.582902
+L 693.381734 131.255143
+L 751.579668 116.927385
+L 809.777601 102.599626
+L 867.975535 88.271868
 " clip-path="url(#kernel-growth-p1537c5a682)" style="fill: none; stroke-dasharray: 5.55,2.4; stroke-dashoffset: 0; stroke: #8695a7; stroke-width: 1.5"/>
    </g>
    <g id="kernel-growth-patch_4">
@@ -681,11 +621,11 @@ L 31.38024 54.171803
 L 889.79976 317.516003
 " style="fill: none; stroke: #b9c7d7; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
-   <g id="kernel-growth-text_43">
+   <g id="kernel-growth-text_39">
     <text style="font-weight: 700; font-size: 14px; font-family: 'Noto Sans CJK JP'; text-anchor: start; fill: #172b48" x="31.38024" y="14.171803" transform="rotate(-0 31.38024 14.171803)">相对增长 · 是否超过 batch 的线性增长？</text>
    </g>
    <g id="kernel-growth-legend_1">
-    <g id="kernel-growth-line2d_53">
+    <g id="kernel-growth-line2d_45">
      <path d="M 39.48024 377.031397
 L 48.48024 377.031397
 L 57.48024 377.031397
@@ -694,10 +634,10 @@ L 57.48024 377.031397
       <use xlink:href="#kernel-growth-m4a924cdd6e" x="48.48024" y="377.031397" style="fill: #ffffff; stroke: #7856ad; stroke-width: 2"/>
      </g>
     </g>
-    <g id="kernel-growth-text_44">
+    <g id="kernel-growth-text_40">
      <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'; text-anchor: start; fill: #172b48" x="64.68024" y="380.181397" transform="rotate(-0 64.68024 380.181397)">Router + Shared</text>
     </g>
-    <g id="kernel-growth-line2d_54">
+    <g id="kernel-growth-line2d_46">
      <path d="M 150.19149 377.031397
 L 159.19149 377.031397
 L 168.19149 377.031397
@@ -706,10 +646,10 @@ L 168.19149 377.031397
       <use xlink:href="#kernel-growth-mc06e842d91" x="159.19149" y="377.031397" style="fill: #ffffff; stroke: #d85b43; stroke-width: 2"/>
      </g>
     </g>
-    <g id="kernel-growth-text_45">
+    <g id="kernel-growth-text_41">
      <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'; text-anchor: start; fill: #172b48" x="175.39149" y="380.181397" transform="rotate(-0 175.39149 380.181397)">Routed</text>
     </g>
-    <g id="kernel-growth-line2d_55">
+    <g id="kernel-growth-line2d_47">
      <path d="M 223.99149 377.031397
 L 232.99149 377.031397
 L 241.99149 377.031397
@@ -718,16 +658,16 @@ L 241.99149 377.031397
       <use xlink:href="#kernel-growth-m98abdd7638" x="232.99149" y="377.031397" style="fill: #ffffff; stroke: #0d8d7b; stroke-width: 2"/>
      </g>
     </g>
-    <g id="kernel-growth-text_46">
+    <g id="kernel-growth-text_42">
      <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'; text-anchor: start; fill: #172b48" x="249.19149" y="380.181397" transform="rotate(-0 249.19149 380.181397)">Reduce</text>
     </g>
-    <g id="kernel-growth-line2d_56">
+    <g id="kernel-growth-line2d_48">
      <path d="M 298.512896 377.031397
 L 307.512896 377.031397
 L 316.512896 377.031397
 " style="fill: none; stroke-dasharray: 5.55,2.4; stroke-dashoffset: 0; stroke: #8695a7; stroke-width: 1.5"/>
     </g>
-    <g id="kernel-growth-text_47">
+    <g id="kernel-growth-text_43">
      <text style="font-size: 9px; font-family: 'Noto Sans CJK JP'; text-anchor: start; fill: #172b48" x="323.712896" y="380.181397" transform="rotate(-0 323.712896 380.181397)">线性增长 BS / 16</text>
     </g>
    </g>

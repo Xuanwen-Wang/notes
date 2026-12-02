@@ -53,10 +53,10 @@ main{min-width:0}.eyebrow{font:11px var(--mono);letter-spacing:1.6px;color:var(-
   <div class="note-main"><h3><a href="./articles/deployment/glm53-flash/2026-11-11-routed-global-grouping.html">GLM5.3Flash - 大 batch MoE 方案设计：全局合组调研与 Zeus 合并策略取舍</a></h3>
   <p>分两部分拆解大 batch MoE 方案：其一调研 NVIDIA GPU 228 KB shared memory 如何全局合并并落地 Zeus FP8 直读；其二立足 Zeus518 弱 PE 算力与 3D-DRAM 直连的极低存算比（M=4 即平衡）及 512 KiB L2 上限，推导 M6/M4/M2 合并策略与全链流式取舍。</p><div class="tags"><span>GLM5.3Flash</span><span>MoE</span><span>NVIDIA</span><span>方案设计</span><span>3D-DRAM</span><span>M6分桶</span><span>SRAM</span><span>软硬件取舍</span></div></div>
   <div class="note-meta"><time datetime="2026-12-02">2026-12-02</time><span aria-hidden="true" class="arrow">↗</span></div>
-</article><article class="note" data-search="GLM5.3Flash - AF分离最大MOE FFN吞吐评估 PR #824（FP8 直接读取、Routed M6 与 Active-Slot Reduce）49 点完整复测：BS128 达 1,628.9 tokens/s/card，附 H200 比值、三阶段吞吐与旧 Notes 对照。 GLM-5.3-Flash MoE H200 CycleSim Benchmark">
+</article><article class="note" data-search="GLM5.3Flash - AF分离最大MOE FFN吞吐评估 PR #824（optimized-v4：Reduce STREAM_DP16 流式重构、Routed M6 与 FP8 直读）49 点完整复测：BS128 达 1,738.5 tokens/s/card（全 15 档超越 4× H200：2.20×→1.06×），附三阶段吞吐与旧 Notes 对照。 GLM-5.3-Flash MoE H200 CycleSim Benchmark">
   <div class="note-main"><h3><a href="./articles/deployment/glm53-flash/2026-11-02-moe-ffn-throughput.html">GLM5.3Flash - AF分离最大MOE FFN吞吐评估</a></h3>
-  <p>PR #824（FP8 直接读取、Routed M6 与 Active-Slot Reduce）49 点完整复测：BS128 达 1,628.9 tokens/s/card，附 H200 比值、三阶段吞吐与旧 Notes 对照。</p><div class="tags"><span>GLM-5.3-Flash</span><span>MoE</span><span>H200</span><span>CycleSim</span><span>Benchmark</span></div></div>
-  <div class="note-meta"><time datetime="2026-12-01">2026-12-01</time><span aria-hidden="true" class="arrow">↗</span></div>
+  <p>PR #824（optimized-v4：Reduce STREAM_DP16 流式重构、Routed M6 与 FP8 直读）49 点完整复测：BS128 达 1,738.5 tokens/s/card（全 15 档超越 4× H200：2.20×→1.06×），附三阶段吞吐与旧 Notes 对照。</p><div class="tags"><span>GLM-5.3-Flash</span><span>MoE</span><span>H200</span><span>CycleSim</span><span>Benchmark</span></div></div>
+  <div class="note-meta"><time datetime="2026-12-02">2026-12-02</time><span aria-hidden="true" class="arrow">↗</span></div>
 </article><article class="note" data-search="GLM5.3Flash - DSA TopK 研究报告 以一个真实请求贯穿精确 Top512 的算法与执行过程，分析四 VP 阈值搜索、位图收集、不同规模的策略及 CycleSim 性能瓶颈。 DSA TopK Top512 阈值搜索 VP CycleSim">
   <div class="note-main"><h3><a href="./articles/deployment/glm53-flash/2026-11-22-dsa-top512-selection.html">GLM5.3Flash - DSA TopK 研究报告</a></h3>
   <p>以一个真实请求贯穿精确 Top512 的算法与执行过程，分析四 VP 阈值搜索、位图收集、不同规模的策略及 CycleSim 性能瓶颈。</p><div class="tags"><span>DSA</span><span>TopK</span><span>Top512</span><span>阈值搜索</span><span>VP</span><span>CycleSim</span></div></div>

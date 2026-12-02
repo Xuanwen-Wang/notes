@@ -65,9 +65,12 @@ def chart(name, lines, ylabel, title, band=None, linear=False, labels=False, ini
                     continue
                 if key == 'previous':
                     below = any(line[3][index] >= y for line in primary)
+                    near_primary = any(abs(line[3][index] - y) < max(abs(y), 1) * 0.05 for line in primary)
+                    offset_y = (-30 if near_primary else -18) if below else 10
                 else:
                     below = len(primary) == 2 and y < next(line[3][index] for line in primary if line[0] != key)
-                ax.annotate(f'{y:,.1f}', (x, y), xytext=(0, -18 if below else 10),
+                    offset_y = -18 if below else 10
+                ax.annotate(f'{y:,.1f}', (x, y), xytext=(0, offset_y),
                             textcoords='offset points', ha='center', fontsize=8.5, color=COLORS[key])
     if band:
         ax.fill_between(*band, color=COLORS['h200'], alpha=.1, linewidth=0, label='输入间 P10–P90')
@@ -76,8 +79,8 @@ def chart(name, lines, ylabel, title, band=None, linear=False, labels=False, ini
         ax.plot(xs, [x / 16 for x in xs], '--', color='#8695a7', linewidth=1.5, label='线性增长 BS / 16')
     ax.set_xticks(list(range(16, 129, 8)))
     ax.set_xlim(13, 131)
+    ax.margins(y=.22 if labels else .17)
     ax.set_ylim(bottom=0)
-    ax.margins(y=.17)
     ax.set_ylabel(ylabel)
     if not ratio:
         ax.set_xlabel('总 batch size（4 card）', labelpad=12)
@@ -168,9 +171,12 @@ def build():
         ('h200', 'H200 · EP4', xs, [r['tokens_s_card'] for r in h]),
         ('zeus', 'Zeus · EP4 × TP4', xs, [r['tokens_s_card'] for r in kz])]
     if dp16:
-        prev_label = ('旧 Notes · 2026-11-14 DP16 (PR730)'
-                      if d['dp16_revision'].get('baseline_shared_layout') == 'dp16'
-                      else '旧 Notes · PR674 自动 PE')
+        if d['dp16_revision'].get('baseline_source', '').startswith('7bc85f42'):
+            prev_label = '旧 Notes · 2026-12-01 PR824 v3'
+        elif d['dp16_revision'].get('baseline_shared_layout') == 'dp16':
+            prev_label = '旧 Notes · 2026-11-14 DP16 (PR730)'
+        else:
+            prev_label = '旧 Notes · PR674 自动 PE'
         population_lines.append(('previous', prev_label, xs,
                                  [r['baseline']['tokens_s_card'] for r in d['dp16_revision']['rows']]))
     population_chart = chart('population-comparison', population_lines,
@@ -417,7 +423,23 @@ def build():
     if dp16:
         latest_update = dp16_report.update_text(d)
         version = f"versions/{d['updated'].replace('-', '')}-{source[:8]}"
-        if d['dp16_revision'].get('baseline_shared_layout') == 'dp16':
+        if d['dp16_revision'].get('baseline_source', '').startswith('7bc85f42'):
+            current_history = (f'<div class="timeline"><div><time>{html.escape(d["updated"])}</time><p>'
+                '<b>PR #824（optimized-v4）：Reduce STREAM_DP16 流式重构与 Core 0 Shared 绑定</b><br>' + latest_update +
+                f' <a href="{version}/data/benchmark.json">本轮固定快照</a> · '
+                '<a href="data/dp16-comparison.csv">与上一版 Notes 对照 CSV</a>。</p></div></div>'
+                '<div class="timeline"><div><time>2026-12-01</time><p><b>上一版：PR #824（optimized-v3）：FP8 直接读取、Routed M6 与 Active-Slot Reduce</b><br>'
+                '测量源码 7bc85f42，493,920 个时序 case，峰值 BS128：1,628.9 tokens/s/card。'
+                '<a href="versions/20261201-7bc85f42/data/benchmark.json">固定快照</a> · '
+                '<a href="versions/20261201-7bc85f42/data/dp16-comparison.csv">对照 CSV</a>；同工具链同输入直接对照。</p></div></div>'
+                '<div class="timeline"><div><time>2026-11-14</time><p><b>Shared DP16 / FP8 transport 与全 batch M4（PR #730）</b><br>'
+                '测量源码 fb154bdc，493,920 个时序 case，峰值 BS128：1,385.5 tokens/s/card。'
+                '<a href="versions/20261114-fb154bdc/data/benchmark.json">固定快照</a> · '
+                '<a href="versions/20261114-fb154bdc/data/dp16-comparison.csv">对照 CSV</a>。</p></div></div>'
+                '<div class="timeline"><div><time>2026-11-09</time><p><b>自动 PE 配置 / EP0 Shared（PR #674）</b><br>'
+                '测量源码 0d68686a，493,920 个时序 case，峰值 BS128：1,113.6 tokens/s/card。'
+                '<a href="versions/20261109-0d68686a/data/benchmark.json">固定快照</a>。</p></div></div>')
+        elif d['dp16_revision'].get('baseline_shared_layout') == 'dp16':
             current_history = (f'<div class="timeline"><div><time>{html.escape(d["updated"])}</time><p>'
                 '<b>PR #824：FP8 直接读取、Routed M6 与 Active-Slot Reduce</b><br>' + latest_update +
                 f' <a href="{version}/data/benchmark.json">本轮固定快照</a> · '

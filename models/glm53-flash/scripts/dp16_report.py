@@ -76,8 +76,13 @@ def comparison(data, table):
     revision = data['dp16_revision']
     rows = revision['rows']
     if revision.get('baseline_shared_layout') == 'dp16':
-        note = ('同一套 49 个采样点；旧版直接引用上一版 Notes（2026-11-14，PR #730，fb154bdc，同为 Shared DP16 三阶段流程），'
-                '未用新编译器重跑。kernel、编译器（含 triton_shared #344 自动 PE 修复）与模拟器版本共同变化，增益不能归因于单一改动。')
+        if revision.get('baseline_source', '').startswith('7bc85f42'):
+            note = ('同一套 49 个采样点与完全一致的编译器（435672b8）及 CycleSim（db586552）；'
+                    '旧版直接引用上一版 Notes（2026-12-01，PR #824 optimized-v3，7bc85f42），'
+                    '本轮为纯 Reduce STREAM_DP16 流式重构的同工具链 A/B 对照（Router+Shared 与 Routed 零改动、零漂移）。')
+        else:
+            note = ('同一套 49 个采样点；旧版直接引用上一版 Notes（2026-11-14，PR #730，fb154bdc，同为 Shared DP16 三阶段流程），'
+                    '未用新编译器重跑。kernel、编译器（含 triton_shared #344 自动 PE 修复）与模拟器版本共同变化，增益不能归因于单一改动。')
     else:
         note = ('同一套 49 个采样点；旧版直接引用上一版 Notes，未用新编译器重跑。'
                 '流程、kernel、编译器与模拟器版本共同变化，增益不能归因于单一改动。'
@@ -102,6 +107,17 @@ def update_text(data):
     best = max(data['zeus_population']['rows'], key=lambda r:r['tokens_s_card'])
     regressions = [str(r['batch_size']) for r in rows if r['throughput_change_pct'] < -1e-9]
     if revision.get('baseline_shared_layout') == 'dp16':
+        if revision.get('baseline_source', '').startswith('7bc85f42'):
+            rd_changes = [r['stage_rates']['reduce']['change_pct'] for r in rows]
+            result = (f'<b>{html.escape(data["updated"])} PR #824（optimized-v4：Reduce STREAM_DP16 流式重构）完整 49 点复测</b>：'
+                      f'493,920 个时序 case 零失败完成。扫描峰值为 BS{best["batch_size"]}：'
+                      f'{best["tokens_s_card"]:,.1f} tokens/s/card（全 15 档超越 4× H200，BS128 达 1.06×）；'
+                      f'相对上一版 Notes（2026-12-01，PR #824 optimized-v3，同工具链）整体提升 '
+                      f'{min(changes):+.2f}%～{max(changes):+.2f}%，Reduce 单阶段提升 '
+                      f'{min(rd_changes):+.2f}%～{max(rd_changes):+.2f}%（4,581.9→6,149.0 tokens/s/card）；'
+                      f'相对 2026-11-14 PR #730 累计提升 +4.55%～+32.24%。')
+            result += ('有整体退化的档位：BS' + ' / '.join(regressions) + '。') if regressions else '本次所测 15 档整体与三阶段均未退化。'
+            return result
         routed_regs = [f'BS{r["batch_size"]}（{r["stage_rates"]["routed"]["change_pct"]:+.2f}%）'
                        for r in rows if r['stage_rates']['routed']['change_pct'] < -1e-9]
         result = (f'<b>{html.escape(data["updated"])} PR #824（FP8 直接读取 / Routed M6 / Active-Slot Reduce）完整 49 点复测</b>：'

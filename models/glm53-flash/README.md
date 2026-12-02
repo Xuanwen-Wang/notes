@@ -158,3 +158,11 @@ python3 models/glm53-flash/scripts/import_dp16.py \
 `versions/20261114-fb154bdc/data`（PR #730），生成 `versions/20261201-7bc85f42/` 固定快照。
 672 个 shard / 493,920 个时序 case 零失败完成，Router IDs 与路由权重与基线零漂移；
 60 项 `mode=full` 数值资格与主机侧 34 项契约测试全部通过，测量 SHA 的 CI 快照如实记录于页面。
+
+2026-12-02 PR #824（`f510d6d2a`，`optimized-v4`：新增 Reduce `STREAM_DP16` 流式重构、`SWAP_CORES`
+Core 0 Shared 绑定、静态拆相与 `ring4` 3-token 预取，并完成 `origin/master` rebase）的 49 点复测使用
+`scripts/import_dp16_revision.py`，同工具链直接对照 `versions/20261201-7bc85f42/data`（`optimized-v3`），
+生成 `versions/20261202-f510d6d2/` 固定快照。672 个 shard / 493,920 个时序 case 零失败完成，
+扫描峰值 BS128 达到 `1,738.5 tokens/s/card`（全 15 档超越 4× H200：`2.20× → 1.06×`），
+Reduce 单阶段提升 `+16.97%～+30.70%`（`4,581.9 → 6,149.0 tokens/s/card`），60 项 `mode=full`
+数值资格与 H200 隔离环境全部契约及 `STREAM_DP16` 单测均通过。
