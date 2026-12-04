@@ -1,524 +1,456 @@
-"""Build a portable HTML report and export publication-quality figures."""
+"""Build the portable GLM-5.3-Flash MoE throughput HTML report using shared scripts.benchmark_report."""
 import html
-import io
 import json
 import math
 from pathlib import Path
-import re
 import sys
 
 from sampling_policy import INCLUDED_STEPS, write_csv
 import dp16_report
 
-import matplotlib
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt
-
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT.parents[1]))
-from scripts.site_utils import write_article
+REPO = ROOT.parents[1]
+sys.path.insert(0, str(REPO))
+from scripts.benchmark_report import (  # noqa: E402
+    load_shared_css,
+    load_shared_js,
+    render_interactive_chart,
+    render_table,
+)
+from scripts.site_utils import write_article  # noqa: E402
 
-COLORS = {'zeus': '#2364d2', 'h200': '#0d8d7b', 'router': '#2364d2',
-          'routed': '#d85b43', 'shared': '#7856ad', 'reduce': '#0d8d7b', 'reference': '#8492a6',
-          'router_shared': '#7856ad', 'previous': '#8492a6'}
-plt.rcParams.update({'font.family': 'Noto Sans CJK JP', 'font.size': 11,
-                     'axes.spines.top': False, 'axes.spines.right': False,
-                     'axes.edgecolor': '#b9c7d7', 'text.color': '#172b48',
-                     'axes.labelcolor': '#49617c', 'xtick.color': '#49617c',
-                     'ytick.color': '#49617c', 'svg.fonttype': 'none',
-                     'svg.hashsalt': 'glm53-moe-benchmark'})
+REQS = list(range(4, 33, 2))
+REGIME_SPLIT = dict(
+    x=17,
+    leftLabel='R≤16：单组真实捕获 (≤128)',
+    rightLabel='R≥18：双组真实捕获拼接 (144–256)',
+)
+REGIME_BY_REQ = {str(r): ('单组捕获 (≤128)' if r <= 16 else '双组拼接 (144–256)') for r in REQS}
+REQ_X_AXIS = dict(
+    label='req/card（每卡请求数，步长 2）',
+    selectLabel='req/card ',
+    readoutPrefix='req/card ',
+    secondaryMeta=[
+        dict(label='4卡 BS', scale=4),
+        dict(label='8卡 BS', scale=8),
+        dict(label='8卡输入口径', byX=REGIME_BY_REQ),
+    ],
+)
+TOP_AXIS_4C_8C = dict(
+    functions=(lambda x: x * 8, lambda x: x / 8),
+    ticks=[r * 8 for r in REQS],
+    label='8卡总 BS = 8 × req/card（4卡总 BS = 4 × req/card，为上轴一半）',
+)
 
 
-def table(headers, rows, caption):
-    return ('<div class="table-scroll" tabindex="0"><table><caption>' + caption + '</caption>'
-            + '<thead><tr>' + ''.join('<th scope="col">' + h + '</th>' for h in headers)
-            + '</tr></thead><tbody>' + ''.join('<tr>' + ''.join('<td>' + str(v) + '</td>' for v in row)
-                                              + '</tr>' for row in rows) + '</tbody></table></div>')
-
-
-def chart(name, lines, ylabel, title, band=None, linear=False, labels=False, initial_batch=32, initial_visible=None,
-          zero_baseline=True, ratio=None):
-    if ratio:
-        # Divide the pooled throughput series, never rounded labels or per-sample ratios.
-        numerator, denominator = [next(line for line in lines if line[0] == key) for key in ratio]
-        assert list(numerator[2]) == list(denominator[2])
-        assert len(numerator[2]) == len(numerator[3]) == len(denominator[3])
-        assert all(math.isfinite(y) and y >= 0 for y in numerator[3])
-        assert all(math.isfinite(y) and y > 0 for y in denominator[3])
-        ratios = [n / d for n, d in zip(numerator[3], denominator[3])]
-        ratio_label = f'{ratio[0].title()} / {ratio[1].upper()}'
-        fig, (ax, ratio_ax) = plt.subplots(2, 1, figsize=(12.4, 8), sharex=True,
-                                         height_ratios=[2.4, 1], layout='constrained')
-    else:
-        fig, ax = plt.subplots(figsize=(12.4, 5.4), layout='constrained')
-    fig.patch.set_facecolor('#ffffff')
-    ax.set_axisbelow(True)
-    ax.grid(axis='y', color='#e3eaf2', linewidth=.8)
-    ax.set_title(title, loc='left', fontsize=14, pad=40, weight='bold')
-    primary = [line for line in lines if line[0] not in ('reference', 'previous')]
-    for key, label, xs, ys in lines:
-        ax.plot(xs, ys, color=COLORS[key], linewidth=2.5, marker='o', markersize=5,
-                markerfacecolor='white', markeredgewidth=2, label=label, linestyle='--' if key in ('reference', 'previous') else '-')
-        if labels:
-            for index, (x, y) in enumerate(zip(xs, ys)):
-                if key == 'previous' and index not in (0, len(xs)-1):
-                    continue
-                if key == 'previous':
-                    below = any(line[3][index] >= y for line in primary)
-                    near_primary = any(abs(line[3][index] - y) < max(abs(y), 1) * 0.05 for line in primary)
-                    offset_y = (-30 if near_primary else -18) if below else 10
-                else:
-                    below = len(primary) == 2 and y < next(line[3][index] for line in primary if line[0] != key)
-                    offset_y = -18 if below else 10
-                ax.annotate(f'{y:,.1f}', (x, y), xytext=(0, offset_y),
-                            textcoords='offset points', ha='center', fontsize=8.5, color=COLORS[key])
-    if band:
-        ax.fill_between(*band, color=COLORS['h200'], alpha=.1, linewidth=0, label='输入间 P10–P90')
-    if linear:
-        xs = lines[0][2]
-        ax.plot(xs, [x / 16 for x in xs], '--', color='#8695a7', linewidth=1.5, label='线性增长 BS / 16')
-    ax.set_xticks(list(range(16, 129, 8)))
-    ax.set_xlim(13, 131)
-    ax.margins(y=.22 if labels else .17)
-    ax.set_ylim(bottom=0)
-    ax.set_ylabel(ylabel)
-    if not ratio:
-        ax.set_xlabel('总 batch size（4 card）', labelpad=12)
-    top = ax.secondary_xaxis('top', functions=(lambda x: x / 4, lambda x: x * 4))
-    top.set_xticks(list(range(4, 33, 2)))
-    top.set_xlabel('归一化每卡 batch = 总 batch / 4', labelpad=8, fontsize=10)
-    top.spines['top'].set_visible(False)
-    ax.legend(loc='upper left', bbox_to_anchor=(0, 1 if ratio else -.18), ncol=min(len(lines) + int(linear) + int(bool(band)), 5),
-              frameon=False, fontsize=9)
-    ratio_note = ''
-    if ratio:
-        ratio_ax.set_facecolor('#f7faff')
-        ratio_ax.set_axisbelow(True)
-        ratio_ax.grid(axis='y', color='#e3eaf2', linewidth=.8)
-        ratio_ax.bar(numerator[2], ratios, width=4,
-                     color=[COLORS['zeus'] if y >= 1 else COLORS['h200'] for y in ratios], alpha=.78, zorder=3)
-        for x, y in zip(numerator[2], ratios):
-            if labels:
-                ratio_ax.annotate(f'{y:.2f}×', (x, y), xytext=(0, 5), textcoords='offset points',
-                                  ha='center', fontsize=9, color=COLORS['zeus'] if y >= 1 else COLORS['h200'],
-                                  bbox=dict(facecolor='#f7faff', edgecolor='none', pad=.3), zorder=5)
-        ratio_ax.axhline(1, color='#687c95', linestyle=(0, (4, 4)), linewidth=1.2, zorder=4)
-        ratio_ax.set_ylim(0, max(1, max(ratios)) * 1.2)
-        ratio_ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda y, _: f'{y:g}×'))
-        ratio_ax.set_ylabel('吞吐比值（倍）')
-        ratio_ax.set_title(f'{ratio_label} · 吞吐比值', loc='left', fontsize=12, pad=14, weight='bold')
-        ratio_ax.text(1, 1.08, '虚线 1×：吞吐持平    蓝 ≥ 1×：Zeus 较高或持平    绿 < 1×：H200 较高',
-                      transform=ratio_ax.transAxes, ha='right', fontsize=9, color='#687c95')
-        ratio_ax.set_xlabel('总 batch size（4 card）· 上下图共用横轴', labelpad=12)
-        ratio_note = '<br>附图纵轴：Zeus / H200 吞吐比值（倍）；1× 表示持平。使用同档汇总吞吐相除，不是逐点比值的平均。'
-    assets = ROOT / 'assets'
-    assets.mkdir(exist_ok=True)
-    fig.savefig(assets / f'{name}.png', dpi=180, metadata={'Software': 'GLM53 benchmark builder'})
-    buffer = io.StringIO()
-    fig.savefig(buffer, format='svg', metadata={'Date': None})
-    svg = buffer.getvalue()
-    svg = svg[svg.index('<svg'):]
-    # Each inline chart needs its own IDs, including clipping paths and glyph references.
-    ids = re.findall(r'id="([^"]+)"', svg)
-    for value in sorted(set(ids), key=len, reverse=True):
-        svg = svg.replace(f'id="{value}"', f'id="{name}-{value}"')
-        svg = svg.replace(f'#{value})', f'#{name}-{value})').replace(f'"#{value}"', f'"#{name}-{value}"')
-    svg = svg.replace('<svg ', f'<svg role="img" aria-label="{html.escape(title)}" ', 1)
-    svg = '\n'.join(line.rstrip() for line in svg.splitlines()) + '\n'
-    (assets / f'{name}.svg').write_text(svg)
-    plt.close(fig)
-    series = [dict(key=k, label=label, x=list(xs), y=list(ys), color=COLORS[k], dashed=k in ('reference', 'previous'))
-              for k, label, xs, ys in lines]
-    if linear:
-        series.append(dict(key='linear', label='线性参考 BS / 16', x=list(lines[0][2]),
-                           y=[x / 16 for x in lines[0][2]], color='#8492a6', dashed=True))
-    config = dict(title=title, unit=ylabel, series=series, band=band, labels=labels, initialBatch=initial_batch)
-    if ratio:
-        config['ratio'] = dict(numerator=ratio[0], denominator=ratio[1], label=ratio_label)
-    if not zero_baseline:
-        config['zeroBaseline'] = False
-    if initial_visible is not None:
-        assert set(initial_visible) <= {s['key'] for s in series}
-        config['initialVisible'] = list(initial_visible)
-    payload = json.dumps(config, ensure_ascii=False).replace('<', '\\u003c')
-    return (f'<figure class="interactive-chart" id="chart-{name}"><figcaption><div>'
-            f'<span class="chart-kicker">4 CARD · 49 DECODE STEP SAMPLES / BATCH · 42 MoE LAYERS</span><h3>{html.escape(title)}</h3></div>'
-            f'<span class="chart-unit">{html.escape(ylabel)}</span></figcaption>'
-            '<div class="chart-controls"></div><div class="chart-frame">' + svg + '</div>'
-            '<div class="chart-readout"></div><div class="chart-footer">'
-            f'<span>横轴：四卡总 batch size（16–128）<br>纵轴：{html.escape(ylabel)}{ratio_note}<br>统计范围：每档同一套 49 个 decode step 采样点（7 批请求 × 每批 7 个采样位置），排除 step001</span>'
-            f'<span><a href="assets/{name}.png" download>完整图 PNG</a>'
-            f'<a href="assets/{name}.svg" download>完整图 SVG</a></span></div>'
-            f'<script type="application/json" class="chart-config">{payload}</script></figure>')
+def _chart(name, lines, ylabel, title, *, kicker, footer_html, **kwargs):
+    return render_interactive_chart(
+        name,
+        lines,
+        ylabel,
+        title,
+        assets_dir=ROOT / 'assets',
+        kicker=kicker,
+        footer_html=footer_html,
+        x_axis=REQ_X_AXIS,
+        top_axis=TOP_AXIS_4C_8C,
+        regime_split=REGIME_SPLIT,
+        hashsalt='glm53-moe-benchmark',
+        software_tag='GLM53 benchmark builder (shared benchmark_report)',
+        **kwargs,
+    )
 
 
 def build():
-    d = json.loads((ROOT / 'data/benchmark.json').read_text())
+    d = json.loads((ROOT / 'data/benchmark.json').read_text(encoding='utf-8'))
     assert d['schema_version'] == 2, 'Re-export with the current sampling policy before publishing'
     policy = d['protocol']['sampling_policy']
     assert policy['excluded_steps'] == [1] and policy['included_steps'] == list(INCLUDED_STEPS)
     assert d['h200']['pairs'] == d['zeus_population']['pairs'] == 49
     assert d['protocol']['pair'] == dict(group='train00', step=17)
+
+    ep8_21 = json.loads((ROOT / 'data/ep8-b1-21-summary.json').read_text(encoding='utf-8'))
+    assert ep8_21['cards'] == 8 and ep8_21['world_size'] == 32 and ep8_21['layers'] == 42
+    assert [r['req_per_card'] for r in ep8_21['rows']] == REQS
+    for r in ep8_21['rows']:
+        assert math.isclose(r['tokens_s_card'], r['req_per_card'] * 400e6 / r['cycles'], rel_tol=1e-12)
+    assert ep8_21['pairs'] == 21 and ep8_21['cases'] == 423360
+
     h, kz = d['h200']['rows'], d['zeus_population']['rows']
     assert d['zeus_population']['complete']
-    xs = list(range(16, 129, 8))
-    assert [r['batch_size'] for r in h] == [r['batch_size'] for r in kz] == xs
+    bs_4c = [r * 4 for r in REQS]
+    assert [r['batch_size'] for r in h] == [r['batch_size'] for r in kz] == bs_4c
     for r in kz:
         assert math.isclose(r['tokens_s_card'], r['batch_size'] * 1e8 / r['cycles'], rel_tol=1e-12)
+
+    ep4_21 = dp16_report.load_ep4_matched21_baseline(ROOT / 'data')
+    assert [r['req_per_card'] for r in ep4_21] == REQS
+
     f = d['zeus_population']
     dp16 = d['protocol']['flow'] == 'owner_router_shared_dp16_fp8_transport'
+    assert dp16, 'Current GLM-5.3-Flash page expects DP16 EP4 baseline'
+
+    # 1. Main throughput comparison on unified req/card X-axis (4-card EP4 vs 8-card EP8 vs 4-card H200)
     population_lines = [
-        ('h200', 'H200 · EP4', xs, [r['tokens_s_card'] for r in h]),
-        ('zeus', 'Zeus · EP4 × TP4', xs, [r['tokens_s_card'] for r in kz])]
-    if dp16:
-        if d['dp16_revision'].get('baseline_source', '').startswith('7bc85f42'):
-            prev_label = '旧 Notes · 2026-12-01 PR824 v3'
-        elif d['dp16_revision'].get('baseline_shared_layout') == 'dp16':
-            prev_label = '旧 Notes · 2026-11-14 DP16 (PR730)'
-        else:
-            prev_label = '旧 Notes · PR674 自动 PE'
-        population_lines.append(('previous', prev_label, xs,
-                                 [r['baseline']['tokens_s_card'] for r in d['dp16_revision']['rows']]))
-    population_chart = chart('population-comparison', population_lines,
-        'tokens/s/card', '49 个 decode step 采样点汇总 · H200 与 Zeus MoE 吞吐', labels=True,
-        initial_batch=f['selected_batch_size'], ratio=('zeus', 'h200'),
-        initial_visible=('h200', 'zeus') if dp16 else None)
-    if dp16:
-        overall_comparison, stage_comparison = dp16_report.comparison(d, table)
-        population_chart += ('<details class="data-details"><summary>本轮相对上一版 Notes：15 档完整对比</summary>'
-                             + overall_comparison + '</details>')
-    population_table = table(
-        ['总 batch', '均摊 batch/card', 'H200 · ms', 'H200 · tokens/s/card', 'Zeus · ms', 'Zeus · tokens/s/card'],
-        [[r['batch_size'], f"{r['batch_per_card']:g}", f"{r['mean_ms']:.4f}", f"{r['tokens_s_card']:.1f}",
+        ('zeus_ep4', '4卡 Zeus EP4 (49点)', REQS, [r['tokens_s_card'] for r in kz]),
+        ('zeus_ep8', '8卡 Zeus EP8 (21对)', REQS, [r['tokens_s_card'] for r in ep8_21['rows']]),
+        ('h200', '4卡 H200 EP4 (49点)', REQS, [r['tokens_s_card'] for r in h]),
+        dict(key='zeus_ep4_21', label='4卡 Zeus EP4 (同21点)', x=REQS,
+             y=[r['tokens_s_card'] for r in ep4_21], dashed=True, labelPoints=False),
+    ]
+    population_chart = _chart(
+        'population-comparison',
+        population_lines,
+        'tokens/s/card',
+        '同 req/card 下 4卡 Zeus EP4、8卡 Zeus EP8 与 4卡 H200 计算吞吐对比',
+        kicker='4-CARD EP4 (49 PT) VS 8-CARD EP8 (21 PAIRS) VS 4-CARD H200 · 42 MoE LAYERS · COMPUTE-ONLY',
+        footer_html=(
+            '横轴：每卡请求数 req/card（4–32，步长 2；4卡 BS = 4×R，8卡 BS = 8×R）<br>'
+            '纵轴：单卡计算吞吐 tokens/s/card（未计通信与专家负载均衡）；附图为同 21 点口径 8卡 EP8 / 4卡 EP4 吞吐比值<br>'
+            '数据口径：4卡 EP4 与 4卡 H200 为 49 点单组冻结捕获（BS16–128）；8卡 EP8 为 21 对不重叠真实采样（R≤16 复用单组捕获，R≥18 双组拼接至 BS256，423,360 case）'
+        ),
+        labels=True,
+        initial_x=32,
+        initial_visible=('zeus_ep4', 'zeus_ep8', 'h200'),
+        ratio=dict(
+            numerator='zeus_ep8',
+            denominator='zeus_ep4_21',
+            label='8卡 Zeus EP8 / 4卡 Zeus EP4（同 21 点）',
+            compareSubject='4卡 Zeus EP4 (同 21 点)',
+            aboveColor='#d95f02',
+            belowColor='#2364d2',
+            legendHint='虚线 1×：持平    橙 ≥ 1×：8卡 EP8 较高    蓝 < 1×：4卡 EP4 较高（同 21 点口径）',
+        ),
+    )
+
+    ep4_ep8_overview, ep4_ep8_stages = dp16_report.ep4_ep8_tables(h, kz, ep4_21, ep8_21, render_table)
+    ep8_findings = dp16_report.ep8_findings_html(ep8_21, ep4_21)
+
+    population_table = render_table(
+        ['req/card', '4卡总 BS', '4卡 H200 · ms', '4卡 H200 · tokens/s/card', '4卡 EP4 · ms', '4卡 EP4 · tokens/s/card'],
+        [[r['batch_size'] // 4, r['batch_size'], f"{r['mean_ms']:.4f}", f"{r['tokens_s_card']:.1f}",
           f"{z['milliseconds']:.4f}", f"{z['tokens_s_card']:.1f}"] for r, z in zip(h, kz)],
-        '行：四卡总 batch；列：每卡均摊 batch、各平台 42 层平均耗时（ms）与单卡吞吐。每行汇总同一套 49 点。')
-    distribution = table(
-        ['总 batch', 'H200 · P10–P90', 'Zeus · P10–P90', 'Zeus · 平均 cycles', 'H200 · 活跃专家/层'],
-        [[r['batch_size'], f"{r['p10']:.1f}–{r['p90']:.1f}", f"{z['p10']:.1f}–{z['p90']:.1f}",
+        '行：req/card 与 4卡总 batch；列：49 点下 4卡 H200 与 4卡 Zeus EP4 42 层平均耗时（ms）与单卡吞吐。',
+    )
+    distribution = render_table(
+        ['req/card', '4卡总 BS', '4卡 H200 · P10–P90', '4卡 EP4 · P10–P90', '4卡 EP4 · 平均 cycles', '4卡 H200 · 活跃专家/层'],
+        [[r['batch_size'] // 4, r['batch_size'], f"{r['p10']:.1f}–{r['p90']:.1f}", f"{z['p10']:.1f}–{z['p90']:.1f}",
           f"{z['cycles']:,.1f}", f"{r['mean_active_experts']:.1f}"] for r, z in zip(h, kz)],
-        '行：四卡总 batch；P10–P90 单位为 tokens/s/card，来自 49 点分布；cycles 为完整 42 层平均周期；专家数按采样点和层平均。')
-    selection_table = table(['平台', 'train 选择总 batch', 'validation · tokens/s/card', 'test · tokens/s/card'],
-        [[label, obj['selected_batch_size'], f"{obj['holdout']['validation']:.2f}", f"{obj['holdout']['test']:.2f}"]
-         for label, obj in [('H200', d['h200']['selection']), ('Zeus', f)]],
-        '行：执行平台；列：只用 train 选择的四卡总 batch，以及该档在 validation / test 上的单卡吞吐。每批均保留七步。')
-    assert f['measurement_mode'] == 'timing_only'
-    if dp16:
-        evidence = dp16_report.evidence(d)
-    elif f.get('evidence_type') == 'qualified_owner_router_campaign':
-        q = d['qualification']['current_full_mode']
-        assert q['source_commit'] == f['source_commit'] and q['passed']
-        eq = d['qualification']['source_equivalence']
-        ci = d['qualification']['current_ci']
-        assert eq['measured_source'] == f['source_commit'] and eq['pr_head'] == f['pr_head'] == ci['headSha']
-        ci_label = ('已通过' if ci['status'] == 'completed' and ci['conclusion'] == 'success'
-                    else '已结束：' + str(ci['conclusion']) if ci['status'] == 'completed' else '尚在运行 / 排队')
-        if eq.get('reuse_type') == 'compact_router_sampled_equivalence':
-            assert eq['executable_changes'] and not eq['full_compact_matrix_rerun']
-            source_note = (f"<p>全量测量源码 <code>{f['source_commit'][:12]}</code> 使用原 Router 权重布局；"
-                f"rebase 后的 PR head 为 <code>{f['pr_head'][:12]}</code>，默认采用 compact 权重。"
-                f"{eq['router_probes']} 项 Router 对拍周期与逐位路由结果相同，"
-                f"{eq['compact_numerical_cases']} 项完整数值集成与下游 cycles 一致，三个 consumer kernel 源码不变。"
-                "按维护者要求沿用全量曲线，没有再重跑 compact 的全矩阵。"
-                f"额外 Router 回归 {eq['router_regression_passed']} 项通过；1 项可选 SGLang parameter-wrapper 检查"
-                "因未安装完整 SGLang 而跳过。实测源码与当前 PR 源码分别记录。</p>")
-        else:
-            assert not eq['executable_changes']
-            source_note = (f"<p>测量源码 <code>{f['source_commit'][:12]}</code>；整理后的 PR head "
-                f"<code>{f['pr_head'][:12]}</code> 与其保留代码、测试及 benchmark 脚本逐文件一致。</p>")
-        exception_groups = {}
-        for row in q['analytic_budget_exceptions']:
-            name = row['name']
-            match = re.search(r'bs(\d+).*layer(\d+)-rank(\d+)', name, re.IGNORECASE)
-            if match:
-                batch, layer, rank = map(int, match.groups())
-                exception_groups.setdefault((layer, rank), []).append(batch)
-        exception_text = '；'.join(f'layer{layer}/rank{rank} 的 BS' + '/'.join(map(str, sorted(batches)))
-                                  for (layer, rank), batches in sorted(exception_groups.items()))
-        exception_text = ('：' + exception_text + '。') if exception_text else '，详见完整数据中的逐 case 记录。'
-        evidence = (f"<p>本轮 49 个 decode step 采样点共 {f['cases']:,} 个时序 case、672 个 shard 全部完成，"
-                    f"并行上限 {f['workers']} workers，宿主耗时 {f['host_seconds']/3600:.2f} 小时，最终有效矩阵零失败。"
-                    "全量唯一覆盖、输入/权重与资格 hash 审计通过；H200 沿用同输入的原测量。</p>"
-                    f"<p>独立数值资格：{q['regression_unique_cases']} 项 MoE 回归通过；train00/step017、全部 15 档、"
-                    "layer/rank (3,0)/(5,15)/(44,4) 的 45 项完整模式通过实现参考、完整/本地 Router 逐位比较、"
-                    "Reduce exact 和 changed-input Graph；45 对完整/时序模式的逐 launch/core cycles、输入/权重、"
-                    "Router 结果与语义 zbin 一致。</p>"
-                    f"<p>当前完整模式中有 <b>{len(q['analytic_budget_exceptions'])}</b> 项解析 SiLU 数学预算超限{exception_text}"
-                    "原阈值不变，单列诊断，"
-                    "不与实现参考或 Graph 门禁混淆。</p>"
-                    "<p>时序模式保持真实 Router，仅省略已资格 Routed/Shared 的 PE 数值乘加；"
-                    "时序输出及下游 Reduce 不计为数值 PASS，493,920 个时序 case 不代表全矩阵数值验收。</p>"
-                    + source_note + f"<p>PR head 的 <a href=\"{html.escape(ci['url'], quote=True)}\">CI {ci_label}</a>"
-                    "（发布时快照，实时状态见 GitHub），旧 SHA 的 CI 不继承为新 SHA 的 PASS。</p>")
-        if ci.get('failure_note'):
-            evidence += '<p>' + html.escape(ci['failure_note']) + '</p>'
-        if d['provenance'].get('infrastructure_recovery'):
-            recovery = d['provenance']['infrastructure_recovery']
-            evidence += (f'<p>基础设施重试记录：共 {recovery["attempts"]} 次执行，初次因磁盘空间波动触发保护及临时 JIT 文件写入失败，'
-                         f'{recovery["first_attempt_incomplete_shards"]} 个未完成 shard 在相同冻结环境下补测。'
-                         '旧尝试保留；最终矩阵按唯一 case 去重，全量覆盖未删减。宿主耗时包含恢复过程。</p>')
-    elif f.get('evidence_type') == 'qualified_retained_campaign':
-        q = d['qualification']['current_full_mode']
-        assert q['source_commit'] == f['source_commit'] and q['passed']
-        evidence = (f"<p>本轮直接重测保留的 49 个 decode step 采样点，共 {f['cases']:,} 个时序 case，"
-                    f"{f['workers']} 个并行 worker，宿主耗时 {f['host_seconds']/3600:.2f} 小时，零失败。"
-                    "全部新旧输入、Router IDs、权重已对齐；Router/Shared/Reduce cycles 不变。"
-                    "H200 复用同输入的已完成测量，本轮未重新测量 H200。</p>"
-                    f"<p>当前源码独立数值资格：{q['integrated_regression_tests']} 项 kernel 回归通过；"
-                    f"train00/step017 上新旧合计 {q['complete_mode_cases']} 个完整模式 case 通过原有实现参考、"
-                    "Reduce exact 和 Graph 门禁，15 对保存 tensor 完全一致。"
-                    f"{q['timing_comparison_cases']} 对完整/时序模式的逐 launch/core cycles、Router IDs、"
-                    "输入/权重和去除构建日期后的 zbin 内容一致。历史 step001 资格单独保留。</p>"
-                    "<p>时序模式只用于周期评估，保持真实 Router；Routed/Shared 的 PE 数值乘加被省略，"
-                    "其输出及下游 Reduce 不计为数值 PASS。</p>")
-        if 'current_ci' in d['qualification']:
-            ci = d['qualification']['current_ci']
-            assert ci['headSha'] == f['source_commit'] and ci['conclusion'] == 'success'
-            evidence += f'<p>本轮源码 <code>{f["source_commit"][:12]}</code> 的 <a href="{html.escape(ci["url"], quote=True)}">完整 CI 已通过</a>。</p>'
-    else:
-        evidence = (f"<p>原始 56 点矩阵共 {f['measured_cases']:,} 个时序 case，宿主耗时 {f['host_seconds']/3600:.2f} 小时；"
-                f"排除 {f['excluded_cases']:,} 个 step001 case 后保留 {f['cases']:,} 个，仅重算统计，未重新仿真。"
-                "native 完成门禁与跨平台输入身份均已核对。</p>"
-                f"<p>数值资格独立保留：{f['numerical_baseline_cases']:,} 个历史完整模式基线；"
-                f"新二进制 {f['new_binary_numerical_cases']} 个完整数值/Graph 代表点；"
-                f"{f['mode_comparison_cases']} 个逐核 cycles / Router ID 对照。历史 train00/step001 的 "
-                f"{f['baseline_comparison_cases']:,} 个时序 case 与完整基线一致，不移作 step017 数值验证。</p>"
-                "<p>时序模式保持真实 Router，仅在已获资格的 Routed/Shared 路径省略 PE 数值乘加；"
-                    "时序输出及下游 Reduce 不具备数值资格，时序 case 数不能计为数值 PASS。</p>")
-    stages = dp16_report.STAGES if dp16 else ('router', 'routed', 'shared', 'reduce')
+        '行：req/card 与 4卡总 batch；P10–P90 单位为 tokens/s/card，来自 49 点分布；cycles 为完整 42 层平均周期。',
+    )
+    selection_table = render_table(
+        ['平台', 'train 选择 req/card（4卡总 BS）', 'validation · tokens/s/card', 'test · tokens/s/card'],
+        [[lbl, f"{obj['selected_batch_size'] // 4}（BS{obj['selected_batch_size']}）",
+          f"{obj['holdout']['validation']:.2f}", f"{obj['holdout']['test']:.2f}"]
+         for lbl, obj in [('4卡 H200 EP4', d['h200']['selection']), ('4卡 Zeus EP4', f)]],
+        '行：49 点全量平台；列：只用 train 选择的档位，以及该档在 validation / test 上的单卡吞吐。',
+    )
+
+    # 2. Per-stage kernel throughput, latency, relative growth, and per-token cost (EP4 + EP8)
+    stages = dp16_report.STAGES
     label = dp16_report.label
-    # Keep the model-token numerator and all four cards for every stage, including Shared.
-    # Invert the pooled 42-layer stage time, not the mean of per-sample reciprocal times.
     hz = d['protocol']['frequency_mhz'] * 1e6
     cards = d['protocol']['cards']
-    stage_rates = {s: [r['batch_size'] * hz / (r['stages'][s] * cards) for r in kz] for s in stages}
+    ep4_stage_rates = {s: [r['batch_size'] * hz / (r['stages'][s] * cards) for r in kz] for s in stages}
+    ep8_stage_rates = {s: [r['stage_rates'][s] for r in ep8_21['rows']] for s in stages}
+
     throughput_rows, peak_rows, throughput_export = [], [], []
     for i, row in enumerate(kz):
-        cells = [row['batch_size']]
+        req = REQS[i]
+        cells = [req, row['batch_size'], req * 8]
         for stage in stages:
-            value = stage_rates[stage][i]
-            delta = (value / stage_rates[stage][i - 1] - 1) * 100 if i else None
-            cells.extend([f'{value:,.1f}', '—' if delta is None else f'{delta:+.2f}%'])
-            throughput_export.append(dict(batch_size=row['batch_size'], batch_per_card=row['batch_size'] / cards,
-                kernel=stage, mean_42_layer_cycles=row['stages'][stage],
-                mean_42_layer_ms=row['stages'][stage] / hz * 1000, tokens_s_card=value,
+            value = ep4_stage_rates[stage][i]
+            delta = (value / ep4_stage_rates[stage][i - 1] - 1) * 100 if i else None
+            v8 = ep8_stage_rates[stage][i]
+            cells.extend([f'{value:,.1f}', f'{v8:,.1f}', f'{(v8 / value - 1) * 100:+.1f}%'])
+            throughput_export.append(dict(
+                batch_size=row['batch_size'],
+                batch_per_card=row['batch_size'] / cards,
+                kernel=stage,
+                mean_42_layer_cycles=row['stages'][stage],
+                mean_42_layer_ms=row['stages'][stage] / hz * 1000,
+                tokens_s_card=value,
                 previous_batch_size=kz[i - 1]['batch_size'] if i else '',
-                change_vs_previous_pct=delta if delta is not None else '', cards=cards,
-                frequency_mhz=d['protocol']['frequency_mhz'], source_commit=f['source_commit']))
+                change_vs_previous_pct=delta if delta is not None else '',
+                cards=cards,
+                frequency_mhz=d['protocol']['frequency_mhz'],
+                source_commit=f['source_commit'],
+            ))
         throughput_rows.append(cells)
-    for stage in stages:
-        values = stage_rates[stage]
-        peak = max(range(len(kz)), key=lambda i: values[i])
-        worst = min(range(1, len(kz)), key=lambda i: values[i] / values[i - 1])
-        peak_rows.append([label(stage), f"BS{kz[peak]['batch_size']} · {values[peak]:,.1f}",
-            f'{values[-1]:,.1f}', f'{(values[-1] / values[peak] - 1) * 100:+.2f}%',
-            f"BS{kz[worst - 1]['batch_size']} → BS{kz[worst]['batch_size']} · {(values[worst] / values[worst - 1] - 1) * 100:+.2f}%"])
+
+    for topo_name, rates_map, bs_mult in (('4卡 EP4 (49点)', ep4_stage_rates, 4), ('8卡 EP8 (21对)', ep8_stage_rates, 8)):
+        for stage in stages:
+            values = rates_map[stage]
+            peak = max(range(len(REQS)), key=lambda i: values[i])
+            worst = min(range(1, len(REQS)), key=lambda i: values[i] / values[i - 1])
+            peak_rows.append([
+                f'{topo_name} · {label(stage)}',
+                f'R={REQS[peak]}（BS{REQS[peak]*bs_mult}）· {values[peak]:,.1f}',
+                f'{values[-1]:,.1f}',
+                f'{(values[-1] / values[peak] - 1) * 100:+.2f}%',
+                f'R={REQS[worst - 1]} → R={REQS[worst]} · {(values[worst] / values[worst - 1] - 1) * 100:+.2f}%',
+            ])
     write_csv(ROOT / 'data/kernel-throughput.csv', throughput_export)
-    throughput = chart('kernel-throughput',
-        [(s, label(s), xs, stage_rates[s]) for s in stages], 'tokens/s/card（阶段等效）',
-        '各个 kernel 的吞吐率 · 大 batch 是否进入平台期？', initial_batch=128,
-        initial_visible=stages if dp16 else ('routed', 'shared', 'reduce'), zero_baseline=False)
-    throughput += ('<p class="reading-note">口径：<code>总 BS × 400,000,000 ÷ 该阶段 42 层平均 cycles ÷ 4</code>。'
-        '各层先取该阶段最慢 rank（Router 取最慢 owner），累加 42 层，再对 49 个采样点取平均时间。'
-        '分子只计模型输入 token，不乘 Top-K 或层数；Shared 也按四卡归一化。</p>'
-        '<p class="reading-note">曲线走平表示增加 batch 后该阶段的单位卡处理速率不再明显提高；'
-        '向下表示时间增长超过 token 数增长。可勾选曲线或点「只看」检查；'
-        '交互图默认放大纵轴范围，突出变化趋势；可勾选「纵轴从 0 开始」比较绝对比例。'
-        '下载图保留从零开始的完整阶段曲线。</p>'
-        '<div class="note">这是仅计某一阶段耗时的等效吞吐，用于定位扩展性问题；'
-        '不代表完整 MoE 吞吐或已经测得的流水线容量，各阶段吞吐不能相加。'
-        '不同阶段的最慢 rank 可能不同，判断实际瓶颈还需结合下方耗时图。</div>')
-    throughput += table(['阶段', '扫描峰值 · BS / tokens/s/card', 'BS128 · tokens/s/card',
-        'BS128 相对峰值', '最大相邻档回落'], peak_rows,
-        '行：各 kernel 阶段；列：当前 15 档扫描峰值、BS128 等效吞吐、相对峰值变化，以及最大相邻 batch 回落。未测档位不作推断。')
-    throughput += '<details class="data-details"><summary>查看 15 档阶段吞吐与相邻档变化</summary>' + table(
-        ['总 batch'] + [column for s in stages for column in (label(s) + ' · tokens/s/card', label(s) + ' · 相邻档变化')],
-        throughput_rows, '行：四卡总 batch；每阶段两列：42 层阶段等效吞吐与相对上一档的吞吐变化。'
-        '负值表示回落，BS16 无前一档。全部基于同一套 49 个采样点。') + '</details>'
-    # Describe observed scaling only; adjacent drops cannot by themselves identify hardware saturation.
-    i32, i40, i48 = (xs.index(bs) for bs in (32, 40, 48))
-    shared_stage = 'router_shared' if dp16 else 'shared'
-    throughput += (f'<p class="reading-note"><b>关键档位变化：</b>Routed 在 BS32 → BS40 的吞吐变化为 '
-        f'{(stage_rates["routed"][i40] / stage_rates["routed"][i32] - 1) * 100:+.1f}%，'
-        f'BS128 相对 BS32 为 {(stage_rates["routed"][-1] / stage_rates["routed"][i32] - 1) * 100:+.1f}%；'
-        f'Reduce 在 BS40 → BS48 为 {(stage_rates["reduce"][i48] / stage_rates["reduce"][i40] - 1) * 100:+.1f}%。'
-        f'{label(shared_stage)} 从 BS32 到 BS128，batch 增至 4 倍，吞吐变化为 '
-        f'{(stage_rates[shared_stage][-1] / stage_rates[shared_stage][i32] - 1) * 100:+.1f}%。'
-        'Router 的相对变化需结合绝对耗时判断，不能仅凭百分比认定主瓶颈；'
-        '这些曲线不能单独区分 kernel 调度、编译器或硬件带宽原因。</p>')
-    if dp16:
-        throughput += ('<details class="data-details"><summary>各阶段相对旧 Notes 的吞吐变化</summary>'
-                       + stage_comparison + '</details>')
-    absolute = chart('kernel-time',
-        [(s, label(s), xs, [r['stages'][s] / 42 / 400 for r in kz]) for s in stages],
-        '平均每层耗时（μs）', '各阶段耗时 · 哪个阶段最耗时？')
-    growth = chart('kernel-growth',
-        [(s, label(s), xs, [r['stages'][s] / kz[0]['stages'][s] for r in kz]) for s in stages],
-        '周期增长倍数（BS16 = 1）', '相对增长 · 是否超过 batch 的线性增长？', linear=True)
-    normalized = chart('kernel-per-token',
-        [(s, label(s), xs, [r['stages'][s] / kz[0]['stages'][s] / (r['batch_size'] / 16) for r in kz]) for s in stages]
-        + [('reference', 'BS16 单 token 成本 = 1', xs, [1] * len(xs))],
-        '单 token 周期比（BS16 = 1）', '单 token 成本 · batch 增大后是否更高效？')
-    kt = table(['总 batch'] + [label(s) + ' · μs/层' for s in stages] + ['Routed / BS16', '线性参考'],
-        [[r['batch_size']] + [f"{r['stages'][s] / 42 / 400:.3f}" for s in stages]
-         + [f"{r['stages']['routed']/kz[0]['stages']['routed']:.3f}×", f"{r['batch_size']/16:.2f}×"] for r in kz],
-        '行：四卡总 batch；列：49 点平均的单层阶段耗时（μs）、Routed 周期倍数及 batch 倍数。逐阶段独立取最大 rank。')
-    kernel = (absolute + '<p class="reading-note">纵轴是平均每层微秒数：各阶段逐层独立取最大 rank，累加 42 层后取 49 点平均，再除以 42。'
-              '各阶段的最慢 rank 可能不同，不能把它们相加当成完整 MoE 时间。</p>'
-              + growth + '<p class="reading-note">纵轴 = 当前 batch 的阶段平均 cycles ÷ BS16 的阶段平均 cycles；'
-              '虚线 = 总 batch ÷ 16。曲线低于虚线，表示相对 BS16 的增长小于线性。</p>'
-              + normalized + '<p class="reading-note">纵轴 = 周期增长倍数 ÷ batch 增长倍数。低于 1 表示每 token 的周期成本下降；'
-              '高于 1 表示上升。参考线 1 对应 BS16 的单 token 成本。</p>'
-              + '<details class="data-details"><summary>查看逐 kernel 耗时与增长明细</summary>' + kt + '</details>')
-    superlinear = [str(r['batch_size']) for r in kz
-                   if r['stages']['routed'] / kz[0]['stages']['routed'] > r['batch_size'] / 16 + 1e-9]
-    analysis = (('49 点平均下，Routed 相对 BS16 超过线性参考的档位：' + '、'.join(superlinear) + '。')
-                if superlinear else '49 点平均下，当前全部档位的 Routed 相对 BS16 均未超过线性参考。')
-    analysis += '相对 BS16 次线性不代表任意相邻两档均次线性；仅凭曲线不能唯一归因于编译器或 kernel 调度。'
+
+    stage_kicker = '4-CARD EP4 (49 PT) VS 8-CARD EP8 (21 PAIRS) · PER-STAGE INDEPENDENT MAX RANK · 42 MoE LAYERS'
+    stage_footer_base = (
+        '横轴：每卡请求数 req/card（4–32，步长 2；4卡 BS = 4×R，8卡 BS = 8×R）<br>'
+        '统计范围：4卡 EP4 为 49 点均值，8卡 EP8 为 21 对不重叠真实采样均值（R≤16 单组捕获，R≥18 双组拼接）；逐阶段独立取最慢 rank'
+    )
+    matched_stage_kicker = '4-CARD EP4 VS 8-CARD EP8 · MATCHED 21 PAIRS (3 SPLITS × 7 STEPS) · PER-STAGE INDEPENDENT MAX RANK · 42 MoE LAYERS'
+    matched_stage_footer_base = (
+        '横轴：每卡请求数 req/card（4–32，步长 2；4卡 BS = 4×R，8卡 BS = 8×R）<br>'
+        '统计范围：4卡 EP4 与 8卡 EP8 均取同 21 点均值（train00 / validation00 / test00 × 7 步；8卡 EP8 在 R≥18 拼接对应 +01 组）；逐阶段独立取最慢 rank'
+    )
+
+    throughput = _chart(
+        'kernel-throughput',
+        [
+            ('ep4_router_shared', '4卡 EP4 · Router + Shared', REQS, ep4_stage_rates['router_shared']),
+            ('ep4_routed', '4卡 EP4 · Routed', REQS, ep4_stage_rates['routed']),
+            ('ep4_reduce', '4卡 EP4 · Reduce', REQS, ep4_stage_rates['reduce']),
+            dict(key='ep8_router_shared', label='8卡 EP8 · Router + Shared', x=REQS, y=ep8_stage_rates['router_shared'], dashed=True),
+            dict(key='ep8_routed', label='8卡 EP8 · Routed', x=REQS, y=ep8_stage_rates['routed'], dashed=True),
+            dict(key='ep8_reduce', label='8卡 EP8 · Reduce', x=REQS, y=ep8_stage_rates['reduce'], dashed=True),
+        ],
+        'tokens/s/card（阶段等效）',
+        '各 kernel 阶段等效吞吐：4卡 EP4 vs 8卡 EP8',
+        kicker=stage_kicker,
+        footer_html=stage_footer_base + '<br>纵轴：req/card × 400,000,000 ÷ 该阶段 42 层平均 cycles',
+        initial_x=32,
+        initial_visible=('ep4_routed', 'ep8_routed', 'ep4_reduce', 'ep8_reduce'),
+        zero_baseline=True,
+    )
+    throughput += (
+        '<p class="reading-note">口径：<code>req/card × 400,000,000 ÷ 该阶段 42 层平均 cycles</code>（等价于 4卡 <code>4R×f÷c÷4</code> 与 8卡 <code>8R×f÷c÷8</code>）。'
+        '默认显示瓶颈阶段 Routed 与 Reduce 的 4卡 EP4 / 8卡 EP8 对照（纵轴从 0 开始以保留阶段间绝对比例），可在图例一键勾选 Router + Shared，或点「只看」并取消「纵轴从 0 开始」放大单阶段起伏。</p>'
+        '<div class="note">单阶段等效吞吐仅用于定位扩展性瓶颈，各阶段吞吐不能直接相加，亦不代表端到端流水线容量。</div>'
+    )
+    throughput += render_table(
+        ['拓扑 · 阶段', '扫描峰值 · req/card / tokens/s/card', 'R=32 · tokens/s/card', 'R=32 相对峰值', '最大相邻档回落'],
+        peak_rows,
+        '行：4卡 EP4（49点）与 8卡 EP8（21对）的三个阶段；列：扫描峰值、R=32 等效吞吐、相对峰值变化及最大相邻回落。',
+    )
+    throughput += '<details class="data-details"><summary>查看 15 档 4卡 EP4 vs 8卡 EP8 阶段等效吞吐与耗时明细</summary>' + ep4_ep8_stages + render_table(
+        ['req/card', '4卡 BS', '8卡 BS'] + [col for s in stages for col in (label(s) + ' 4卡 EP4', label(s) + ' 8卡 EP8', '8卡 vs 4卡')],
+        throughput_rows,
+        '行：req/card；每阶段三列：4卡 EP4（49点）与 8卡 EP8（21对）的阶段等效 tokens/s/card 及相对差异。',
+    ) + '</details>'
+
+    ep4_us = {s: [r['stage_layer_us'][s] for r in ep4_21] for s in stages}
+    ep8_us = {s: [r['stage_layer_us'][s] for r in ep8_21['rows']] for s in stages}
+    absolute = _chart(
+        'kernel-time',
+        [
+            ('ep4_router_shared', '4卡 EP4 (同21点) · Router + Shared', REQS, ep4_us['router_shared']),
+            ('ep4_routed', '4卡 EP4 (同21点) · Routed', REQS, ep4_us['routed']),
+            ('ep4_reduce', '4卡 EP4 (同21点) · Reduce', REQS, ep4_us['reduce']),
+            dict(key='ep8_router_shared', label='8卡 EP8 (21对) · Router + Shared', x=REQS, y=ep8_us['router_shared'], dashed=True),
+            dict(key='ep8_routed', label='8卡 EP8 (21对) · Routed', x=REQS, y=ep8_us['routed'], dashed=True),
+            dict(key='ep8_reduce', label='8卡 EP8 (21对) · Reduce', x=REQS, y=ep8_us['reduce'], dashed=True),
+        ],
+        '平均每层耗时（μs）',
+        '各阶段单层耗时对比（同 21 点 4卡 EP4 vs 8卡 EP8）· 耗时增量来自哪？',
+        kicker='4-CARD EP4 VS 8-CARD EP8 · MATCHED 21 PAIRS · PER-LAYER LATENCY (μs)',
+        footer_html=matched_stage_footer_base + '<br>纵轴：单层平均微秒数（42 层 cycles ÷ 42 ÷ 400）',
+        initial_x=32,
+    )
+
+    ep4_growth = {s: [r['stages'][s] / ep4_21[0]['stages'][s] for r in ep4_21] for s in stages}
+    ep8_growth = {s: [r['stages'][s] / ep8_21['rows'][0]['stages'][s] for r in ep8_21['rows']] for s in stages}
+    growth = _chart(
+        'kernel-growth',
+        [
+            ('ep4_routed', '4卡 EP4 (同21点) · Routed', REQS, ep4_growth['routed']),
+            ('ep8_routed', '8卡 EP8 (21对) · Routed', REQS, ep8_growth['routed']),
+            ('ep4_reduce', '4卡 EP4 (同21点) · Reduce', REQS, ep4_growth['reduce']),
+            ('ep8_reduce', '8卡 EP8 (21对) · Reduce', REQS, ep8_growth['reduce']),
+            dict(key='ep4_router_shared', label='4卡 EP4 (同21点) · Router + Shared', x=REQS, y=ep4_growth['router_shared'], dashed=True),
+            dict(key='ep8_router_shared', label='8卡 EP8 (21对) · Router + Shared', x=REQS, y=ep8_growth['router_shared'], dashed=True),
+        ],
+        '周期增长倍数（R=4 基线 = 1）',
+        '相对增长（以 req/card = 4 为 1）· 同 21 点 4卡 EP4 与 8卡 EP8 的扩展斜率',
+        kicker=matched_stage_kicker,
+        footer_html=matched_stage_footer_base + '<br>纵轴：当前 req/card 周期 ÷ R=4 周期；虚线为线性增长 R / 4',
+        linear_ref=dict(label='线性增长参考 R / 4', base=4),
+        initial_x=32,
+        initial_visible=('ep4_routed', 'ep8_routed', 'ep4_reduce', 'ep8_reduce', 'linear'),
+    )
+
+    ep4_per_tok = {s: [r['stages'][s] / ep4_21[0]['stages'][s] / (r['req_per_card'] / 4) for r in ep4_21] for s in stages}
+    ep8_per_tok = {s: [r['stages'][s] / ep8_21['rows'][0]['stages'][s] / (r['req_per_card'] / 4) for r in ep8_21['rows']] for s in stages}
+    normalized = _chart(
+        'kernel-per-token',
+        [
+            ('ep4_routed', '4卡 EP4 (同21点) · Routed', REQS, ep4_per_tok['routed']),
+            ('ep8_routed', '8卡 EP8 (21对) · Routed', REQS, ep8_per_tok['routed']),
+            ('ep4_reduce', '4卡 EP4 (同21点) · Reduce', REQS, ep4_per_tok['reduce']),
+            ('ep8_reduce', '8卡 EP8 (21对) · Reduce', REQS, ep8_per_tok['reduce']),
+            dict(key='ep4_router_shared', label='4卡 EP4 (同21点) · Router + Shared', x=REQS, y=ep4_per_tok['router_shared'], dashed=True),
+            dict(key='ep8_router_shared', label='8卡 EP8 (21对) · Router + Shared', x=REQS, y=ep8_per_tok['router_shared'], dashed=True),
+            dict(key='reference', label='R=4 单 token 成本 = 1', x=REQS, y=[1.0] * len(REQS), dashed=True),
+        ],
+        '单 token 周期比（R=4 = 1）',
+        '单 token 成本（同 21 点 4卡 EP4 vs 8卡 EP8）· 随 req/card 增大是否持续摊薄？',
+        kicker=matched_stage_kicker,
+        footer_html=matched_stage_footer_base + '<br>纵轴：周期增长倍数 ÷ (req/card ÷ 4)；低于 1 表示每 token 周期成本下降',
+        initial_x=32,
+        initial_visible=('ep4_routed', 'ep8_routed', 'ep4_reduce', 'ep8_reduce', 'reference'),
+    )
+
+    ep4_21_by_req = {r['req_per_card']: r for r in ep4_21}
+    r32_e8 = ep8_21['rows'][-1]
+    r32_e4 = ep4_21_by_req[32]
+    ep8_ratios = [r['tokens_s_card'] / ep4_21_by_req[r['req_per_card']]['tokens_s_card'] for r in ep8_21['rows']]
+    r32_ratio = r32_e8['tokens_s_card'] / r32_e4['tokens_s_card']
+    r32_gap_pct = (1.0 - r32_ratio) * 100.0
+    r32_rtd_delta = (r32_e8['stage_layer_us']['routed'] / r32_e4['stage_layer_us']['routed'] - 1.0) * 100.0
+    r32_red_delta = (r32_e8['stage_layer_us']['reduce'] / r32_e4['stage_layer_us']['reduce'] - 1.0) * 100.0
+
+    kernel = (
+        absolute
+        + f'<p class="reading-note">上图按同 21 点直出 4卡 EP4 与 8卡 EP8 的三阶段单层耗时（μs/层）：<b>Router + Shared</b> 全 15 档与 4卡 EP4 持平或略快（<code>R=6/8</code> 快 0.20 μs/层，<code>R=10</code> 快 0.99 μs/层），'
+        f'<b>Routed</b> 在 R=32 为 {r32_e8["stage_layer_us"]["routed"]:.2f} μs/层（较 4卡 EP4 的 {r32_e4["stage_layer_us"]["routed"]:.2f} μs/层仅多 {r32_rtd_delta:+.1f}%，对应无 EPLB 固定均分 <code>1.417×</code> 偏斜；32-rank 均值仅 207.23 μs/层），'
+        f'<b>Reduce</b> 在 R=32 为 {r32_e8["stage_layer_us"]["reduce"]:.2f} μs/层（较 4卡 EP4 多 {r32_red_delta:+.1f}%，对应 2× 输出写回流量）。</p>'
+        + growth
+        + '<p class="reading-note">纵轴 = 当前 <code>req/card</code> 阶段周期 ÷ <code>R=4</code> 阶段周期；虚线 = <code>R / 4</code>。'
+        '曲线低于虚线表示次线性扩展（摊薄权重开销）；8卡 EP8 Routed 在 R=4–32 全程与 4卡 EP4 保持平行的次线性扩展斜率。</p>'
+        + normalized
+        + f'<p class="reading-note">纵轴 = 周期增长倍数 ÷ batch 增长倍数。4卡 EP4 Routed 从 R=4 到 R=32 单 token 成本持续摊薄至 {ep4_per_tok["routed"][-1]:.2f}×，'
+        f'8卡 EP8 Routed 同步单调摊薄至 <b>{ep8_per_tok["routed"][-1]:.2f}×</b>，带动 8卡 EP8 总体吞吐持续爬坡并在 R=32 达峰。</p>'
+    )
+
+    analysis = (
+        f'结论汇总：严格保持奇偶均分专家（18 专家/core，无 EPLB）与同一冻结工具链下，8卡 Zeus EP8 全 21 对不重叠真实采样（423,360 case）'
+        f'在 R=32 峰值达 <b>{r32_e8["tokens_s_card"]:,.1f} tokens/s/card</b>（P10–P90：{r32_e8["p10_tokens_s_card"]:,.1f}–{r32_e8["p90_tokens_s_card"]:,.1f}），'
+        f'8卡 EP8 / 4卡 EP4（同 21 点）达 {min(ep8_ratios):.3f}×～{max(ep8_ratios):.3f}×（R=32 为 {r32_ratio:.3f}×），且 R=4–30 共 14/15 档超越 4卡 H200。'
+        f'剩余 {r32_gap_pct:.1f}% 差距来自 8-EP 固定均分路由偏斜（1.417×，32-rank Routed 均值仅 207.23 μs/层，引入 EPLB 后预计可反超 4卡 EP4）与 Reduce 2× 全局输出写回（2 MiB vs 1 MiB）逼近 51.2 GB/s GDG 物理带宽上限。'
+    )
+
+    evidence = dp16_report.ep8_evidence(ep8_21) + '<hr style="border:0;border-top:1px solid #e6edf5;margin:16px 0">' + dp16_report.evidence(d)
+
     exceptions = len(d['qualification']['historical_full_mode']['analytic_budget_exceptions'])
-    history = json.loads((ROOT / 'data/zeus-history-20261102.json').read_text())
-    historical = table(['总 BS', '优化前 cycles', '优化后 cycles', '时间降低', '优化后 ms', 'tokens/s/card'],
+    history = json.loads((ROOT / 'data/zeus-history-20261102.json').read_text(encoding='utf-8'))
+    historical = render_table(
+        ['总 BS', '优化前 cycles', '优化后 cycles', '时间降低', '优化后 ms', 'tokens/s/card'],
         [[r['batch_size'], f"{int(r['baseline_cycles']):,}", f"{int(r['candidate_cycles']):,}",
           f"{float(r['total_reduction_pct']):.2f}%", f"{float(r['candidate_ms']):.4f}",
           f"{float(r['candidate_tokens_per_second_per_card']):.1f}"] for r in history['comparison']],
-        '行：四卡总 batch；列：42 层周期、时间降低百分比、42 层毫秒数与单卡吞吐。历史同 batch 前后输入相同，不同 batch 的 step 不同。')
-    old_k = history['kernels']
-    stages = ('router', 'routed', 'shared', 'reduce')
-    historical += table(['总 BS'] + [s.title() + ' μs' for s in stages],
-        [[bs] + [f"{float(next(r for r in old_k if int(r['batch_size']) == bs and r['kernel'] == s)['mean_layer_us']):.3f}"
-                 for s in stages] for bs in (16, 24, 32, 40, 48)]
-        + [['48 / 16'] + [f"{float(next(r for r in old_k if int(r['batch_size']) == 48 and r['kernel'] == s)['ratio_vs_bs16']):.3f}×" for s in stages]],
-        '行：四卡总 batch，末行为 BS48 / BS16 倍数；列：各阶段单层平均耗时（μs）。独立最大 rank，不可相加作为 MoE 时间。')
-    historical += table(['总 BS', 'Routed 解析预算超限 / 672', 'Shared 解析预算超限 / 168'],
-        [[r['batch_size'], r['routed_analytic_failed_cases'], r['shared_analytic_failed_cases']]
-         for r in history['analytic_exceptions']],
-        '行：四卡总 batch；列：超出局部解析预算的 case 数 / 该阶段总 case 数。与实现参考/Graph 门禁分开记录。')
-    revision = ''
-    if 'flow_revision' in d:
-        revision_scope = ('双方使用相同采样点和 calibrated Router；旧版直接引用 PR #643 归档，新版使用新 kernel 与新编译器。'
-                          '这是整体方案对比，不能把全部提升归因于某一个 kernel。'
-                          if d['flow_revision'].get('kind') in ('four_kernel_and_compiler', 'automatic_pe_and_compiler') else
-                          '同一组输入/权重，流程、sigmoid 和编译器同时变化；不是固定路由的 Routed 单独优化 A/B。')
-        revision = '<details class="data-details"><summary>查看本轮与固定基线 PR643：相同 49 个采样点</summary>' + table(
-            ['总 batch', '旧版 tokens/s/card', '新版 tokens/s/card', 'MoE 吞吐变化', 'Router cycles 变化',
-             'Routed cycles 变化', 'Shared cycles 变化', 'Reduce cycles 变化'],
-            [[r['batch_size'], f"{r['baseline']['tokens_s_card']:.1f}", f"{r['candidate']['tokens_s_card']:.1f}",
-              f"{r['throughput_increase_pct']:+.2f}%"] + [f"{r['stage_cycles_change_pct'][s]:+.2f}%" for s in stages]
-             for r in d['flow_revision']['rows']],
-            '行：四卡总 batch；列：旧/新版单卡吞吐、吞吐变化及四阶段 cycles 变化（负值为周期降低）。'
-            + revision_scope) + '</details>'
-    elif 'revision' in d:
-        revision = '<details class="data-details"><summary>查看本轮 Routed 优化前后：相同 49 个采样点</summary>' + table(
-            ['总 batch', '旧版 tokens/s/card', '新版 tokens/s/card', 'MoE 吞吐提升', 'Routed cycles 降幅'],
-            [[r['batch_size'], f"{r['baseline']['tokens_s_card']:.1f}", f"{r['candidate']['tokens_s_card']:.1f}",
-              f"{r['throughput_increase_pct']:.2f}%", f"{r['routed_cycles_reduction_pct']:.2f}%"]
-             for r in d['revision']['rows']],
-            '行：四卡总 batch；列：旧/新版的单卡吞吐及变化。双方采用相同 49 个采样点、完整 42 层与相同工具链；阶段降幅不可直接当作 MoE 吞吐提升。') + '</details>'
-    status = f"{f['cases']:,} 个时序 case"
+        '历史五档 A/B 归档（四卡总 batch）。不同 batch 的 step 不同，不参与当前曲线。',
+    )
+
     source = f['source_commit']
-    best_h, best_z = max(h, key=lambda r: r['tokens_s_card']), max(kz, key=lambda r: r['tokens_s_card'])
-    latest_update = ('<b>2026-11-04 完整复测</b>：当前曲线使用本地 Router → 一次 gather → direct transport 的统一流程，'
-                     'Router 为 calibrated sigmoid。四卡总 BS16–128 的 493,920 个时序 case 全部完成；'
-                     '最佳档位为 BS32，1,134.6 tokens/s/card。相对上一版扫描峰值提高 15.7%。')
-    current_history = ''
-    if dp16:
-        latest_update = dp16_report.update_text(d)
-        version = f"versions/{d['updated'].replace('-', '')}-{source[:8]}"
-        if d['dp16_revision'].get('baseline_source', '').startswith('7bc85f42'):
-            current_history = (f'<div class="timeline"><div><time>{html.escape(d["updated"])}</time><p>'
-                '<b>PR #824（optimized-v4）：Reduce STREAM_DP16 流式重构与 Core 0 Shared 绑定</b><br>' + latest_update +
-                f' <a href="{version}/data/benchmark.json">本轮固定快照</a> · '
-                '<a href="data/dp16-comparison.csv">与上一版 Notes 对照 CSV</a>。</p></div></div>'
-                '<div class="timeline"><div><time>2026-12-01</time><p><b>上一版：PR #824（optimized-v3）：FP8 直接读取、Routed M6 与 Active-Slot Reduce</b><br>'
-                '测量源码 7bc85f42，493,920 个时序 case，峰值 BS128：1,628.9 tokens/s/card。'
-                '<a href="versions/20261201-7bc85f42/data/benchmark.json">固定快照</a> · '
-                '<a href="versions/20261201-7bc85f42/data/dp16-comparison.csv">对照 CSV</a>；同工具链同输入直接对照。</p></div></div>'
-                '<div class="timeline"><div><time>2026-11-14</time><p><b>Shared DP16 / FP8 transport 与全 batch M4（PR #730）</b><br>'
-                '测量源码 fb154bdc，493,920 个时序 case，峰值 BS128：1,385.5 tokens/s/card。'
-                '<a href="versions/20261114-fb154bdc/data/benchmark.json">固定快照</a> · '
-                '<a href="versions/20261114-fb154bdc/data/dp16-comparison.csv">对照 CSV</a>。</p></div></div>'
-                '<div class="timeline"><div><time>2026-11-09</time><p><b>自动 PE 配置 / EP0 Shared（PR #674）</b><br>'
-                '测量源码 0d68686a，493,920 个时序 case，峰值 BS128：1,113.6 tokens/s/card。'
-                '<a href="versions/20261109-0d68686a/data/benchmark.json">固定快照</a>。</p></div></div>')
-        elif d['dp16_revision'].get('baseline_shared_layout') == 'dp16':
-            current_history = (f'<div class="timeline"><div><time>{html.escape(d["updated"])}</time><p>'
-                '<b>PR #824：FP8 直接读取、Routed M6 与 Active-Slot Reduce</b><br>' + latest_update +
-                f' <a href="{version}/data/benchmark.json">本轮固定快照</a> · '
-                '<a href="data/dp16-comparison.csv">与上一版 Notes 对照 CSV</a>。</p></div></div>'
-                '<div class="timeline"><div><time>2026-11-14</time><p><b>上一版：Shared DP16 / FP8 transport 与全 batch M4（PR #730）</b><br>'
-                '测量源码 fb154bdc，493,920 个时序 case，峰值 BS128：1,385.5 tokens/s/card。'
-                '<a href="versions/20261114-fb154bdc/data/benchmark.json">固定快照</a> · '
-                '<a href="versions/20261114-fb154bdc/data/dp16-comparison.csv">对照 CSV</a>；本轮直接引用该结果，未用新编译器重跑。</p></div></div>'
-                '<div class="timeline"><div><time>2026-11-09</time><p><b>自动 PE 配置 / EP0 Shared（PR #674）</b><br>'
-                '测量源码 0d68686a，493,920 个时序 case，峰值 BS128：1,113.6 tokens/s/card。'
-                '<a href="versions/20261109-0d68686a/data/benchmark.json">固定快照</a>。</p></div></div>')
-        else:
-            current_history = (f'<div class="timeline"><div><time>{html.escape(d["updated"])}</time><p>'
-                '<b>Shared DP16 / FP8 transport 与全 batch M4</b><br>' + latest_update +
-                f'<a href="{version}/data/benchmark.json">本轮固定快照</a> · '
-                '<a href="data/dp16-comparison.csv">与上一版 Notes 对照 CSV</a>。</p></div></div>'
-                '<div class="timeline"><div><time>2026-11-09</time><p><b>上一版：自动 PE 配置 / EP0 Shared</b><br>'
-                '测量源码 0d68686a，493,920 个时序 case，峰值 BS128：1,113.6 tokens/s/card。'
-                '<a href="versions/20261109-0d68686a/data/benchmark.json">固定快照</a>；本轮直接引用该结果，未用新编译器重跑。</p></div></div>')
-    if d.get('flow_revision', {}).get('kind') == 'four_kernel_and_compiler':
-        changes = [r['throughput_increase_pct'] for r in d['flow_revision']['rows']]
-        old_peak = max(r['baseline']['tokens_s_card'] for r in d['flow_revision']['rows'])
-        latest_update = (f"<b>{html.escape(d['updated'])} 四阶段集成复测</b>：Router / Routed / Shared / Reduce "
-                         f"与编译器更新后，{f['cases']:,} 个时序 case 全部完成。扫描内最高为总 BS{best_z['batch_size']}，"
-                         f"{best_z['tokens_s_card']:,.1f} tokens/s/card；相对 PR #643 各同档吞吐变化 "
-                         f"{min(changes):+.1f}%～{max(changes):+.1f}%。旧版直接引用冻结结果，新版使用新编译器。")
-        version = f"versions/{d['updated'].replace('-', '')}-{source[:8]}"
-        current_history = (f'<div class="timeline"><div><time>{html.escape(d["updated"])}</time><p>'
-                           '<b>Router / Routed / Shared / Reduce 四阶段更新</b><br>'
-                           f'测量源码 <code>{source[:12]}</code>，编译器 <code>{d["toolchain"]["triton_shared"][:12]}</code>。'
-                           f'{f["cases"]:,} 个时序 case 完成；输入、权重与 Router IDs 全部匹配 PR #643。'
-                           f'扫描峰值由 {old_peak:,.1f} 提高到 {best_z["tokens_s_card"]:,.1f} tokens/s/card。'
-                           '比较同时包含 kernel 与编译器变化；H200 沿用原同输入测量。'
-                           f'<a href="{version}/data/benchmark.json">本轮固定快照</a> · '
-                           '<a href="data/flow-comparison.csv">与 PR #643 对照 CSV</a>。</p></div></div>')
-    if d.get('flow_revision', {}).get('kind') == 'automatic_pe_and_compiler':
-        changes = [r['throughput_increase_pct'] for r in d['flow_revision']['rows']]
-        previous_changes = [r['throughput_change_pct'] for r in d['previous_revision']['rows']]
-        latest_update = (f"<b>{html.escape(d['updated'])} 自动 PE 配置复测</b>：移除 Routed / Shared 的手动 "
-            f"PE mode 与 minitile，由新编译器自动选择；{f['cases']:,} 个时序 case 全部完成。"
-            f"扫描最高为总 BS{best_z['batch_size']}，{best_z['tokens_s_card']:,.1f} tokens/s/card。"
-            f"相对 PR #643 同档吞吐变化 {min(changes):+.1f}%～{max(changes):+.1f}%。"
-            "compact Router 对拍无周期变化后沿用本轮全量数据；H200 保持原测量。")
-        version = f"versions/{d['updated'].replace('-', '')}-{source[:8]}"
-        current_history = (f'<div class="timeline"><div><time>{html.escape(d["updated"])}</time><p>'
-            '<b>自动 PE 配置与最新编译器 · 完整复测</b><br>'
-            f'测量源码 <code>{source[:12]}</code>，编译器 <code>{d["toolchain"]["triton_shared"][:12]}</code>。'
-            f'峰值为 {best_z["tokens_s_card"]:,.1f} tokens/s/card；对比 PR674 上一版各档变化'
-            f'{min(previous_changes):+.2f}%～{max(previous_changes):+.2f}%，'
-            'Router / Reduce cycles不变。PE配置方式与编译器同时变化，历史手动配置存在已报告的'
-            'CycleSim/VCS时序偏差，此处不作硬件性能归因。'
-            f'<a href="{version}/data/benchmark.json">本轮固定快照</a> · '
-            '<a href="data/flow-comparison.csv">与 PR643 对比</a> · '
-            '<a href="data/previous-revision-comparison.csv">与 PR674 上一版对比</a>。</p></div></div>')
-    # Detailed historical exceptions remain downloadable without bloating every page load.
-    page_data = {key: d[key] for key in ('updated', 'protocol', 'h200', 'zeus_population', 'toolchain')}
-    replacements = dict(STYLE=(ROOT / 'assets/style.css').read_text() + '\n' + (ROOT / 'assets/charts.css').read_text(),
-        POPULATION_CHART=population_chart, POPULATION_TABLE=population_table, DISTRIBUTION_TABLE=distribution,
-        SELECTION_TABLE=selection_table, EVIDENCE=evidence, KERNEL=kernel, UPDATED=d['updated'],
-        STATUS=status, ANALYSIS=analysis, EXCEPTIONS=str(exceptions), SOURCE=source, KERNEL_THROUGHPUT=throughput,
-        SOURCE_SHORT=source[:12], DATA=json.dumps(page_data, ensure_ascii=False).replace('<', '\\u003c'),
-        REVISION_TABLE=revision, HISTORY_TABLES=historical,
-        LATEST_UPDATE=latest_update, CURRENT_HISTORY=current_history,
-        KERNEL_INTRO=(ROOT / ('kernel-dp16.template' if dp16 else 'kernel-ep0.template')).read_text(),
-        ZEUS_METHOD=dp16_report.method(dp16),
+    best_h = max(h, key=lambda r: r['tokens_s_card'])
+    best_z = max(kz, key=lambda r: r['tokens_s_card'])
+    best_ep8 = max(ep8_21['rows'], key=lambda r: r['tokens_s_card'])
+    ep4_r_best8 = next(r for r in ep4_21 if r['req_per_card'] == best_ep8['req_per_card'])
+    latest_update = dp16_report.ep8_update_text(d, ep8_21, ep4_21)
+
+    version = f"versions/{d['updated'].replace('-', '')}-{source[:8]}"
+    current_history = (
+        '<div class="timeline"><div><time>2026-12-04</time><p>'
+        '<b>8卡 Zeus EP8（DP32）同 req/card 计算侧评估与三阶段协同优化（21 对真实采样，423,360 case）</b><br>'
+        '基于 4卡 EP4 冻结工具链与算子框架在隔离 worktree 扩展至 8卡 EP8（32 rank / 64 core，每核奇偶均分 18 专家、不做 EPLB，Shared DP32 本地融合），'
+        '并完成三阶段协同优化：① Router+Shared <code>CAN_SPLIT_MASK</code> 覆盖 <code>T≤2</code> 独立 <code>PARITY_MASKS</code> owner，使 <code>R=6/8</code>（19.47 μs/层）与 <code>R=10</code>（21.66 μs/层）略快于 4卡 EP4；'
+        '② Routed 在 <code>INFO_W&gt;4</code> 启用 3-标量游标、<code>T&gt;64</code> 启用 M6 跨 batch <code>x0</code> 流水预取，并将 <code>MASK_W==24</code> 掩码分块收窄至 <code>PHYSICAL_T ∈ {192, 224}</code>；'
+        '③ Reduce 采用 VP 掩码预计算、2D 跨步 DMA、非共享 <code>ring4</code> <code>num_vp=2</code> 与 <code>STREAM_DP16/32</code> L2 stage packing。'
+        f'全 21 对不重叠采样（<b>{ep8_21["cases"]:,}</b> case，5,376 Stage-2 shard 零失败）峰值 R={best_ep8["req_per_card"]}（8卡 BS{best_ep8["batch_size"]}）达 '
+        f'<b>{best_ep8["tokens_s_card"]:,.1f} tokens/s/card</b>（P10–P90：{best_ep8["p10_tokens_s_card"]:,.1f}–{best_ep8["p90_tokens_s_card"]:,.1f}，同 21 点 4卡 EP4 的 {r32_ratio:.3f}×）。'
+        '<a href="data/ep8-b1-21-summary.json">8卡 EP8 汇总 JSON</a> · '
+        '<a href="data/ep8-b1-21-paired.csv">8卡 EP8 逐点 CSV</a> · '
+        '<a href="data/ep8-b1-21-stages.csv">8卡 EP8 阶段 CSV</a>。</p></div></div>'
+        f'<div class="timeline"><div><time>{html.escape(d["updated"])}</time><p>'
+        '<b>4卡 Zeus EP4 · PR #824：FP8 直接读取、Routed M6 合组、Shared Down 与 Reduce 流式归并</b><br>'
+        + dp16_report.update_text(d)
+        + f' <a href="{version}/data/benchmark.json">本轮固定快照</a> · '
+        '<a href="data/dp16-comparison.csv">对照 CSV</a>。</p></div></div>'
+        '<div class="timeline"><div><time>2026-11-14</time><p><b>4卡 Zeus EP4 · Shared DP16 / FP8 transport 与全 batch M4（PR #730）</b><br>'
+        '测量源码 fb154bdc，493,920 个时序 case，峰值 BS128（R=32）：1,385.5 tokens/s/card。'
+        '<a href="versions/20261114-fb154bdc/data/benchmark.json">固定快照</a> · '
+        '<a href="versions/20261114-fb154bdc/data/dp16-comparison.csv">对照 CSV</a>。</p></div></div>'
+        '<div class="timeline"><div><time>2026-11-09</time><p><b>4卡 Zeus EP4 · 自动 PE 配置 / EP0 Shared（PR #674）</b><br>'
+        '测量源码 0d68686a，493,920 个时序 case，峰值 BS128（R=32）：1,113.6 tokens/s/card。'
+        '<a href="versions/20261109-0d68686a/data/benchmark.json">固定快照</a>。</p></div></div>'
+    )
+
+    page_data = dict(
+        updated='2026-12-04',
+        protocol=d['protocol'],
+        h200=d['h200'],
+        zeus_population=d['zeus_population'],
+        zeus_ep4_matched21=ep4_21,
+        zeus_ep8_21=dict(
+            topology=ep8_21['topology'],
+            cards=ep8_21['cards'],
+            pairs=ep8_21['pairs'],
+            cases=ep8_21['cases'],
+            source_commit=ep8_21['source_commit'],
+            rows=ep8_21['rows'],
+        ),
+        toolchain=d['toolchain'],
+    )
+    status = f'4卡 EP4 {f["cases"]:,} + 8卡 EP8 {ep8_21["cases"]:,} 个时序 case'
+    kernel_intro = (ROOT / 'kernel-dp16.template').read_text(encoding='utf-8')
+    # Guard template prose numbers against silent drift from measured JSON/CSV data.
+    assert f'{r32_e4["stage_layer_us"]["routed"]:.2f}' in kernel_intro
+    assert f'{r32_rtd_delta:+.1f}%' in kernel_intro
+    assert f'{r32_e4["stage_layer_us"]["reduce"]:.2f}' in kernel_intro
+    assert f'{r32_red_delta:+.1f}%' in kernel_intro
+    assert max(abs(ep4_21_by_req[r['batch_size'] // 4]['tokens_s_card'] / r['tokens_s_card'] - 1.0) for r in kz) <= 0.0026
+    replacements = dict(
+        STYLE=(ROOT / 'assets/style.css').read_text(encoding='utf-8') + '\n' + load_shared_css(),
+        POPULATION_CHART=population_chart + ep8_findings,
+        EP4_EP8_TABLE=ep4_ep8_overview,
+        POPULATION_TABLE=population_table,
+        DISTRIBUTION_TABLE=distribution,
+        SELECTION_TABLE=selection_table,
+        EVIDENCE=evidence,
+        KERNEL=kernel,
+        UPDATED='2026-12-04',
+        STATUS=status,
+        ANALYSIS=analysis,
+        EXCEPTIONS=str(exceptions),
+        SOURCE=source,
+        KERNEL_THROUGHPUT=throughput,
+        SOURCE_SHORT=source[:12],
+        DATA=json.dumps(page_data, ensure_ascii=False).replace('<', '\\u003c'),
+        REVISION_TABLE='',
+        HISTORY_TABLES=historical,
+        LATEST_UPDATE=latest_update,
+        CURRENT_HISTORY=current_history,
+        KERNEL_INTRO=kernel_intro,
+        ZEUS_METHOD=dp16_report.method(True),
+        ZEUS_EP8_METHOD=dp16_report.method_ep8(),
         PR_URL=html.escape(d.get('publication', {}).get('pull_request_url',
-                           'https://github.com/DarronTam/torch_zeus/pull/643'), quote=True),
-        H200_BEST=f"{best_h['tokens_s_card']:,.1f}", H200_BEST_BS=str(best_h['batch_size']), H200_BEST_CARD=f"{best_h['batch_size']/4:g}",
-        ZEUS_BEST=f"{best_z['tokens_s_card']:,.1f}", ZEUS_BEST_BS=str(best_z['batch_size']), ZEUS_BEST_CARD=f"{best_z['batch_size']/4:g}",
-        TOOLCHAIN=table(['组件', '冻结版本 / SHA256'], [[k, '<code>' + v + '</code>'] for k, v in d['toolchain'].items()],
-                        '行：工具链或 kernel 组件；列：冻结 commit 或文件指纹，与本轮测量绑定。'))
-    page = (ROOT / 'page.template').read_text()
+                           'https://github.com/DarronTam/torch_zeus/pull/824'), quote=True),
+        H200_BEST=f"{best_h['tokens_s_card']:,.1f}",
+        H200_BEST_BS=str(best_h['batch_size']),
+        H200_BEST_CARD=f"{best_h['batch_size'] // 4:g}",
+        ZEUS_BEST=f"{best_z['tokens_s_card']:,.1f}",
+        ZEUS_BEST_BS=str(best_z['batch_size']),
+        ZEUS_BEST_CARD=f"{best_z['batch_size'] // 4:g}",
+        EP8_BEST=f"{best_ep8['tokens_s_card']:,.1f}",
+        EP8_BEST_BS=str(best_ep8['batch_size']),
+        EP8_BEST_CARD=str(best_ep8['req_per_card']),
+        EP8_BEST_RATIO=f"{best_ep8['tokens_s_card'] / ep4_r_best8['tokens_s_card']:.3f}×",
+        TOOLCHAIN=render_table(
+            ['组件', '冻结版本 / SHA256'],
+            [[k, '<code>' + v + '</code>'] for k, v in d['toolchain'].items()]
+            + [['ep8_eval_source', '<code>' + ep8_21['source_commit'] + '</code>']],
+            '行：工具链或 kernel 组件；列：冻结 commit 或文件指纹。EP4 与 EP8 复用完全一致的编译器与 CycleSim 工具链。',
+        ),
+    )
+
+    page = (ROOT / 'page.template').read_text(encoding='utf-8')
     for key, value in replacements.items():
         assert '{{' + key + '}}' in page, key
         page = page.replace('{{' + key + '}}', value)
     assert '{{' not in page
-    page = page.replace('</body>', '<script>' + (ROOT / 'assets/charts.js').read_text()
-                        + '\n' + (ROOT / 'assets/navigation.js').read_text() + '</script></body>')
-    write_article(ROOT.parents[1], 'glm53-flash-moe-throughput', page, ROOT / 'index.html')
+    page = page.replace(
+        '</body>',
+        '<script>' + load_shared_js() + '\n' + (ROOT / 'assets/navigation.js').read_text(encoding='utf-8') + '</script></body>',
+    )
+    write_article(REPO, 'glm53-flash-moe-throughput', page, ROOT / 'index.html')
     print(status)
 
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
-<meta name="description" content="GLM-5.3-Flash AF分离最大MOE FFN吞吐评估：49个采样点的四卡H200与Zeus对比，kernel耗时、增长和验证记录。">
+<meta name="description" content="GLM-5.3-Flash AF分离最大MOE FFN吞吐评估：同 req/card（4–32）下 4卡 Zeus EP4、8卡 Zeus EP8 与 4卡 H200 计算侧对比，三阶段耗时拆解与验证记录。">
 <title>GLM5.3Flash - AF分离最大MOE FFN吞吐评估</title>
 <style>{{STYLE}}</style>
 </head>
@@ -11,43 +11,52 @@
 <a class="skip-link" href="#overview">跳到吞吐对比</a>
 <aside class="sidebar">
   <a class="brand" href="../../"><span class="brand-mark">N</span><span>NOTES<small>模型性能研究</small></span></a>
-  <div class="sidebar-model">GLM-5.3-Flash<span>MoE / FFN</span></div>
+  <div class="sidebar-model">GLM-5.3-Flash<span>MoE / FFN · EP4 vs EP8</span></div>
   <nav class="side-nav" aria-label="页面目录">
-    <a href="#overview" aria-current="location"><span>01</span>总体吞吐对比</a>
+    <a href="#overview" aria-current="location"><span>01</span>EP4 vs EP8 吞吐对比</a>
     <a href="methodology.html" class="subnav">测评方法与 PR643 基线 ↗</a>
-    <a href="#kernels"><span>02</span>Kernel 组成</a>
-    <a href="#chart-kernel-throughput" class="subnav">各 kernel 吞吐率</a>
-    <a href="#chart-kernel-time" class="subnav">各阶段耗时</a>
-    <a href="#chart-kernel-growth" class="subnav">相对增长</a>
+    <a href="#kernels"><span>02</span>Kernel 组成与拆解</a>
+    <a href="#chart-kernel-throughput" class="subnav">各阶段等效吞吐</a>
+    <a href="#chart-kernel-time" class="subnav">4卡 vs 8卡单层耗时</a>
+    <a href="#chart-kernel-growth" class="subnav">相对增长斜率</a>
     <a href="#chart-kernel-per-token" class="subnav">单 token 成本</a>
-    <a href="#sampling"><span>03</span>采样与统计</a>
-    <a href="#protocol"><span>04</span>测量与验证</a>
+    <a href="#sampling"><span>03</span>采样与双组拼接口径</a>
+    <a href="#protocol"><span>04</span>测量边界与验证</a>
     <a href="#history"><span>05</span>版本记录</a>
   </nav>
-  <div class="sidebar-foot"><span class="status-dot"></span>49 点统计已完成<p>四卡总 batch 16–128<br>统一口径：tokens/s/card</p><a href="{{PR_URL}}">查看当前 PR ↗</a></div>
+  <div class="sidebar-foot"><span class="status-dot"></span>4卡 49点 + 8卡 21对完成<p>统一横轴：req/card 4–32<br>4卡 BS16–128<br>8卡 BS32–256<br>仅计计算 kernel（无通信）</p><a href="{{PR_URL}}">查看 4卡 PR #824 ↗</a></div>
 </aside>
 <main>
 <header class="page-header">
   <div class="eyebrow">PERFORMANCE NOTEBOOK <span>更新 {{UPDATED}}</span></div>
-  <h1>GLM-5.3-Flash <span>AF分离最大MOE FFN吞吐评估</span></h1>
-  <p class="lead">从同一套真实输入出发，比较四卡吞吐，再拆解各阶段的 batch 扩展成本。</p>
+  <h1>GLM-5.3-Flash <span>AF分离最大MOE FFN吞吐评估（4卡 EP4 vs 8卡 EP8）</span></h1>
+  <p class="lead">按相同 <code>req/card</code>（4–32，步长 2）对比 4卡 Zeus EP4、8卡 Zeus EP8 与 4卡 H200 的纯计算侧 MoE 吞吐，并拆解三阶段扩展成本（不计通信、不做额外专家负载均衡）。</p>
 </header>
 
 <section id="overview" class="overview">
-  <div class="section-head"><div><span class="section-num">01 / THROUGHPUT</span><h2>H200 与 Zeus · 多采样点对比</h2></div><span class="scope-badge">4 card · 42 层 · 49 点 / 档</span></div>
+  <div class="section-head"><div><span class="section-num">01 / THROUGHPUT</span><h2>同 req/card 吞吐对比：4卡 Zeus EP4 vs 8卡 Zeus EP8 vs 4卡 H200</h2></div><span class="scope-badge">req/card 4–32 · 42 层 · 仅计算 kernel</span></div>
   <div class="metrics">
-    <div class="metric h200"><small>H200 · 扫描范围内最高</small><strong>{{H200_BEST}} <span>tokens/s/card</span></strong><span>总 BS{{H200_BEST_BS}} · 每卡均摊 {{H200_BEST_CARD}}</span></div>
-    <div class="metric zeus"><small>Zeus · 扫描范围内最高</small><strong>{{ZEUS_BEST}} <span>tokens/s/card</span></strong><span>总 BS{{ZEUS_BEST_BS}} · 每卡均摊 {{ZEUS_BEST_CARD}}</span></div>
-    <div class="metric sample"><small>每档使用同一套采样点</small><strong>7 × 7 <span>= 49 点</span></strong><span>7 批请求 × 7 个 decode 位置</span></div>
+    <div class="metric zeus"><small>4卡 Zeus EP4 · 49 点扫描最高</small><strong>{{ZEUS_BEST}} <span>tokens/s/card</span></strong><span>req/card {{ZEUS_BEST_CARD}} · 4卡 BS{{ZEUS_BEST_BS}}</span></div>
+    <div class="metric ep8"><small>8卡 Zeus EP8 · 21 对扫描最高</small><strong>{{EP8_BEST}} <span>tokens/s/card</span></strong><span>req/card {{EP8_BEST_CARD}} · 8卡 BS{{EP8_BEST_BS}}（同21点 {{EP8_BEST_RATIO}}）</span></div>
+    <div class="metric h200"><small>4卡 H200 EP4 · 49 点参考最高</small><strong>{{H200_BEST}} <span>tokens/s/card</span></strong><span>req/card {{H200_BEST_CARD}} · 4卡 BS{{H200_BEST_BS}}</span></div>
+    <div class="metric sample"><small>采样与数据口径</small><strong>49 点 / 21 对</strong><span>4卡 49点 · 8卡 21对采样</span></div>
   </div>
-  <p class="sample-strip"><b>采样数据</b>：49 个 decode step 采样点 = 7 批请求 × 每批 7 个采样位置。共 896 条不同请求，每批 128 条；保留 step 017 / 033 / 049 / 065 / 081 / 097 / 113，排除 step001。每个点重放完整 42 层 MoE；各 batch 使用同一父输入的嵌套前缀。<a href="#sampling">采样细节 ↓</a></p>
+  <p class="sample-strip"><b>采样与对齐口径</b>：统一横轴为每卡请求数 <code>req/card = 4–32</code>（步长 2）。4卡 Zeus EP4（总 BS16–128）与 4卡 H200（总 BS16–128）使用完整 49 个单组冻结 decode step 采样点；8卡 Zeus EP8（总 BS32–256）使用全部 <b>21 对不重叠跨划分采样</b>（<code>train00+01</code> / <code>validation00+01</code> / <code>test00+01</code> × 7 个保留 decode 步，共 423,360 case）：因原冻结数据每组为 128 条请求，<code>R≤16</code>（8卡 BS32–128）直接复用单组原冻结 BS128，<code>R≥18</code>（8卡 BS144–256）将同一 decode 步下互不重叠的两组 128 条真实捕获拼接为 BS256（4卡 EP4 同 21 点与 49 点均值偏差在 <code>±0.26%</code> 以内，实测 <code>-0.21%～+0.25%</code>）。<a href="#sampling">采样与双组拼接口径细节 ↓</a></p>
   <p class="reading-note">{{LATEST_UPDATE}}</p>
-  <p class="reading-note"><a href="methodology.html"><b>算法侧核对：这份 MoE benchmark 怎么测？与真实推理有什么区别？ →</b></a> 包含输入来源、H200/Zeus 拓扑与量化、计时边界、汇总公式及 PR #643 固定基线。</p>
+  <p class="reading-note"><a href="methodology.html"><b>算法侧核对：这份 MoE benchmark 怎么测？与真实推理有什么区别？ →</b></a> 包含输入来源、拓扑与量化、计时边界、汇总公式及 PR #643 固定基线。</p>
   {{POPULATION_CHART}}
-  <p class="reading-note">上图比较单卡 MoE 组件吞吐，下图显示同一 batch 的 <code>Zeus 吞吐 ÷ H200 吞吐</code>：高于 1× 表示 Zeus 较高，低于 1× 表示 H200 较高。每个吞吐点按 <code>总 token ÷ 总时间 ÷ 4</code> 汇总 49 个样本；不直接平均样本吞吐或逐点比值。两条曲线分别采用 H200 CUDA event 测时和 Zeus CycleSim 400 MHz 周期换算。</p>
-  <details class="data-details"><summary>查看 15 档吞吐与耗时明细</summary>{{POPULATION_TABLE}}{{DISTRIBUTION_TABLE}}<p class="quality">P10–P90 描述采样点之间的吞吐差异，不是置信区间。</p></details>
-  <div class="note">比较范围为 42 层 MoE 组件计算，未计通信、Attention、host 调度及加载。两端的量化方式和 Shared 放置不同，结果不代表同精度算法的硬件加速比或完整模型吞吐。BS128 是当前扫描上界，H200 的最高点不代表已达到饱和。</div>
-  <div class="links"><a href="data/throughput.csv" download>吞吐 CSV ↓</a><a href="data/h200-49-paired.csv" download>H200 逐点数据 ↓</a><a href="data/zeus-49-paired.csv" download>Zeus 逐点数据 ↓</a></div>
+  <p class="reading-note">上图比较同 <code>req/card</code> 下的单卡计算吞吐（可勾选「4卡 Zeus EP4 (同21点)」核对严格同 21 点重合度），下图显示严格同 21 点口径的 <code>8卡 Zeus EP8 ÷ 4卡 Zeus EP4</code> 比值：1× 为持平。纵向虚线 <code>R=17</code> 区分 8卡 EP8 的 <code>R≤16</code> 单组原冻结数据与 <code>R≥18</code> 双组真实捕获拼接数据。</p>
+  <details class="data-details" open><summary>查看 15 档 4卡 EP4 vs 8卡 EP8 vs 4卡 H200 综合明细表（按 req/card 对齐）</summary>{{EP4_EP8_TABLE}}</details>
+  <details class="data-details"><summary>查看 49 点 4卡 EP4 vs 4卡 H200 耗时与 P10–P90 分布明细</summary>{{POPULATION_TABLE}}{{DISTRIBUTION_TABLE}}<p class="quality">P10–P90 描述 49 个采样点之间的吞吐差异，不是置信区间。</p></details>
+  <div class="note">比较范围仅为 42 层 MoE 计算 kernel（Router+Shared、Routed、Reduce），未计 AllGather / Reduce-Scatter 通信、Attention、host 调度及加载。8卡 EP8 严格沿用静态奇偶均分（36 专家/EP、18/core），不做专家负载均衡（EPLB，留待上层推理调度）；4卡 H200 曲线为已有 4卡参考线，本轮未重测 8卡 H200 EP8。</div>
+  <div class="links">
+    <a href="data/ep8-b1-21-summary.json" download>8卡 EP8 21对汇总 JSON ↓</a>
+    <a href="data/ep8-b1-21-paired.csv" download>8卡 EP8 21对逐点 CSV ↓</a>
+    <a href="data/ep8-b1-21-stages.csv" download>8卡 EP8 21对逐阶段 CSV ↓</a>
+    <a href="data/throughput.csv" download>4卡 EP4/H200 吞吐 CSV ↓</a>
+    <a href="data/zeus-49-paired.csv" download>4卡 EP4 49点 CSV ↓</a>
+    <a href="data/h200-49-paired.csv" download>4卡 H200 49点 CSV ↓</a>
+  </div>
 </section>
 
 <section id="kernels">
@@ -55,45 +64,48 @@
   {{KERNEL_THROUGHPUT}}
   {{KERNEL}}
   <p class="reading-note">{{ANALYSIS}}</p>
-  <div class="links"><a href="data/zeus-49-stages.csv" download>49 点逐 kernel 周期 CSV ↓</a><a href="data/kernel-throughput.csv" download>各 kernel 吞吐与相邻档变化 CSV ↓</a></div>
+  <div class="links">
+    <a href="data/ep8-b1-21-stages.csv" download>8卡 EP8 21对逐 kernel 周期 CSV ↓</a>
+    <a href="data/zeus-49-stages.csv" download>4卡 EP4 49点逐 kernel 周期 CSV ↓</a>
+    <a href="data/kernel-throughput.csv" download>4卡 EP4 各 kernel 吞吐与相邻档变化 CSV ↓</a>
+  </div>
 </section>
 
 <section id="sampling">
-  <div class="section-head"><div><span class="section-num">03 / SAMPLING</span><h2>49 个点是怎样组成的？</h2></div></div>
-  <div class="sampling-flow"><div><strong>896</strong><span>条不同请求</span></div><b>→</b><div><strong>7 × 128</strong><span>批次 × 每批请求数</span></div><b>→</b><div><strong>7</strong><span>个固定 decode 位置</span></div><b>→</b><div><strong>49</strong><span>个采样点 / batch 档位</span></div></div>
+  <div class="section-head"><div><span class="section-num">03 / SAMPLING</span><h2>49 点冻结数据与 8卡 EP8 双组拼接口径</h2></div></div>
+  <div class="sampling-flow"><div><strong>896</strong><span>条冻结请求 (7×128)</span></div><b>→</b><div><strong>49 点</strong><span>4卡 EP4 / H200 全量 (7×7)</span></div><b>→</b><div><strong>21 对</strong><span>3 划分双组不重叠 × 7 步</span></div><b>→</b><div><strong>423,360</strong><span>8卡 EP8 实测时序 case</span></div></div>
   <dl class="method-list">
-    <div><dt>一个采样点</dt><dd>一批请求在一个 decode 位置的真实逐层输入，例如 train00 / step017；每个点均重放全部 42 层 MoE。不是 49 批请求，也不是连续执行 49 个 step。</dd></div>
-    <div><dt>保留的 decode 位置</dt><dd>017、033、049、065、081、097、113。索引从第一个 decode forward 的 0 开始；step001 已从双方全部 batch 和数据划分中排除。</dd></div>
-    <div><dt>batch 如何对齐</dt><dd>总 BS16–128，间隔 8，共 15 档。每层 BS16 取该层 BS128 父输入的前 16 行，BS32 取前 32 行；H200 与 Zeus 用 hidden hash 核对。每层独立重放，不宣称运行过相应小 batch 的整模轨迹。</dd></div>
-    <div><dt>统计与选择</dt><dd>同一 batch 的 49 个点按总 token / 总时间汇总。train 3 批、validation 2 批、test 2 批；只用 train 选择 batch，随后报告 holdout。同一请求的多个 step 存在关联，不视作 49 个独立同分布样本。</dd></div>
-    <div><dt>采样口径修订</dt><dd>2026-11-03 按维护者要求，在查看早期路由分布后排除 step001；不宣称已证明旧采集损坏。原始 56 点数据和数值资格留作历史归档，不参与当前性能曲线。</dd></div>
+    <div><dt>49 点冻结全量（4卡 EP4 / 4卡 H200）</dt><dd>7 批互不重叠请求（train00–02、validation00–01、test00–01，每批 128 条）× 7 个固定 decode 位置（017、033、049、065、081、097、113，统一排除 step001）。每个采样点重放完整 42 层 MoE，小 batch 取 BS128 父输入的嵌套前缀。</dd></div>
+    <div><dt>为什么 R≤16 用原 BS128，R≥18 用双组拼接 BS256？</dt><dd>原冻结真实捕获每组只有 128 条请求（恰好够 4卡 EP4 测到 <code>32 req/card</code>，即 <code>4×32=128</code>）。换到 8卡 EP8 后总 BS 变为 <code>8×req/card</code>：当 <code>R≤16</code> 时总 BS 为 32–128，不超 128 上限，100% 复用首组原冻结 BS128；当 <code>R=18–32</code> 时总 BS 增至 144–256，超出单组 128 条，因此在不重采的前提下将同一 <code>(layer, step)</code> 下两组互不重叠的真实捕获（<code>train00+train01</code>、<code>validation00+validation01</code>、<code>test00+test01</code>，导入时强制校验 <code>request_ids</code> 零重叠）拼接成 256 条再取前 <code>8R</code> 条。由于 MoE 逐 token 独立计算，数学上完全等价且保证 <code>R≤16</code> 是 <code>R≥18</code> 的严格 <code>[0:128]</code> 前缀。</dd></div>
+    <div><dt>21 对代表性核验</dt><dd>在 4卡 EP4 全量 49 点数据上核验：对应 21 点（<code>train00 / validation00 / test00 × 7 步</code>）均值与 49 点总体均值偏差全 15 档均在 <b><code>±0.26%</code></b> 以内（实测 <code>-0.21%～+0.25%</code>，R=32 为 <code>1,740.2</code> vs <code>1,738.5</code>），可稳定代表完整 49 点总体并给出 P10–P90 分布。</dd></div>
+    <div><dt>统一吞吐汇总口径</dt><dd>所有拓扑均先对采样点汇总 42 层总耗时再求单卡吞吐：<code>tokens/s/card = 总 BS × 频率 ÷ 平均 42 层周期 ÷ 卡数 = req/card × 400,000,000 ÷ 平均 42 层周期</code>（不直接平均逐点吞吐或逐点比值）。</dd></div>
   </dl>
   {{SELECTION_TABLE}}
 </section>
 
 <section id="protocol">
   <div class="section-head"><div><span class="section-num">04 / MEASUREMENT & VALIDATION</span><h2>测量边界与验证记录</h2></div></div>
-  <div class="grid2">
+  <div class="grid3">
     {{ZEUS_METHOD}}
-    <div class="mini"><h3>H200 <span>MoE TP1 × EP4</span></h3><p>4 张 H200 NVL，每卡 72 个完整 Routed 专家；独立 FP8 Shared 跨四卡 TP4。各层先取每轮重复均值，再取轮次中位数，取最慢 EP 后累加 42 层。</p><code>tokens/s/card = 总 BS × 1,000 ÷ ms ÷ 4</code></div>
+    {{ZEUS_EP8_METHOD}}
+    <div class="mini"><h3>4卡 H200 <span>MoE TP1 × EP4（参考）</span></h3><p>4 张 H200 NVL，每卡 72 个完整 Routed 专家；独立 FP8 Shared 跨四卡 TP4。各层先取每轮重复均值，再取轮次中位数，取最慢 EP 后累加 42 层。本轮沿用已有 49 点参考线。</p><code>tokens/s/card = req/card × 1,000 ÷ ms</code></div>
   </div>
-  <p class="quality">激活采集拓扑为 TP4/EP1，与执行拓扑分开记录。当前 Zeus 统计纳入 {{STATUS}}；H200 保留 2,940 个 rank case / 123,480 个层卡点。Zeus 使用捕获的 H1 输出和 CPU collective double，不计 H1、真实通信、host/JIT，也没有新增 VCS/RTL 或整模型性能结论。</p>
-  <details><summary>查看时序资格、数值验证与解析误差</summary>{{EVIDENCE}}<p>历史 train00/step001 的完整数值基线要求实现参考、Reduce exact、两次 Graph replay 和 changed-input Graph 门禁通过；其中 <b>{{EXCEPTIONS}}</b> 个 case 超出局部解析数学预算。该诊断与实现参考及 Graph 门禁分开记录，阈值未放宽。</p><p>端到端影响由算法团队持续进行真实推理评估。维护者已向算法团队确认，目前真实推理任务未观察到相应问题；该反馈不替代组件精度记录。采样口径修订后 80 项 CPU 检查通过，最新 PR CI 以 <a href="{{PR_URL}}/checks">GitHub checks</a> 为准。</p></details>
-  <details><summary>查看冻结工具链与源码版本</summary>{{TOOLCHAIN}}<p class="quality">本轮性能 kernel 源码：<a href="https://github.com/DarronTam/torch_zeus/commit/{{SOURCE}}"><code>{{SOURCE_SHORT}}</code></a>。更新编译器或 kernel 后需建立新版本记录。</p></details>
-  <div class="links"><a href="data/benchmark.json" download>完整数据与来源 JSON ↓</a><a href="https://github.com/Xuanwen-Wang/notes/tree/master/models/glm53-flash">页面与生成脚本 ↗</a></div>
+  <p class="quality">激活采集拓扑为 TP4/EP1，与执行拓扑分开记录。当前页面纳入 {{STATUS}}；4卡 H200 保留 2,940 个 rank case / 123,480 个层卡点。Zeus 使用捕获的 H1 输出和 CPU collective double，不计 H1、真实通信、host/JIT，也没有新增 VCS/RTL 或整模型性能结论。</p>
+  <details open><summary>查看 8卡 EP8 与 4卡 EP4 时序资格、数值验证与解析误差</summary>{{EVIDENCE}}<p>历史 train00/step001 的完整数值基线要求实现参考、Reduce exact、两次 Graph replay 和 changed-input Graph 门禁通过；其中 <b>{{EXCEPTIONS}}</b> 个 case 超出局部解析数学预算。该诊断与实现参考及 Graph 门禁分开记录，阈值未放宽。</p></details>
+  <details><summary>查看冻结工具链与源码版本</summary>{{TOOLCHAIN}}<p class="quality">4卡 EP4 实测源码：<a href="https://github.com/DarronTam/torch_zeus/commit/{{SOURCE}}"><code>{{SOURCE_SHORT}}</code></a>；8卡 EP8 基于同一基线在隔离 worktree 扩展 world32 / BS256，复用完全一致的编译器与 CycleSim 二进制。</p></details>
+  <div class="links"><a href="data/benchmark.json" download>4卡 EP4/H200 完整数据 JSON ↓</a><a href="data/ep8-b1-21-summary.json" download>8卡 EP8 21对数据 JSON ↓</a><a href="https://github.com/Xuanwen-Wang/notes/tree/master/models/glm53-flash">页面与生成脚本 ↗</a><a href="https://github.com/Xuanwen-Wang/notes/tree/master/scripts/benchmark_report">共享报告脚本库 ↗</a></div>
 </section>
 
 <section id="history">
   <div class="section-head"><div><span class="section-num">05 / CHANGELOG</span><h2>版本记录</h2></div></div>
 {{CURRENT_HISTORY}}
-  <div class="timeline"><div><time>2026-11-05</time><p><b>四阶段优化 · 手动 PE 配置历史版本</b><br>测量源码 508bb2b7，编译器 27e77de18；493,920 个时序 case 完成，峰值为 BS128：1,195.7 tokens/s/card。<a href="versions/20261105-508bb2b7/data/benchmark.json">固定快照</a>。此版本保留为历史模拟结果，不覆盖到本轮曲线。</p></div></div>
-  <div class="timeline"><div><time>2026-11-04</time><p><b>统一本地 Router 与 direct transport · 完整 49 点复测</b><br>测量源码 1648b5c5，PR 整理后为代码等价的 f4ce26ea；编译器 d78b531a。493,920 个时序 case / 672 个 shard 零失败，输入/权重身份全部匹配。15 档吞吐提高 2.1%–17.1%，BS32 为当时扫描最高 1,134.6 tokens/s/card；BS128 为 1,086.6。<a href="versions/20261104-1648b5c5/data/benchmark.json">本轮固定数据快照</a> · <a href="versions/20261104-1648b5c5/data/flow-revision.json">完整流程对照 JSON</a> · <a href="versions/20261104-1648b5c5/data/flow-comparison.csv">对照 CSV</a>。</p><p>Router 从 accurate 改为 calibrated；206,288 / 493,920 条 rank-case 记录的 Router IDs 与历史不同。流程、sigmoid 与编译器同时变化，不能把收益全部归因于 Routed 调度。H200 沿用原有同输入测量。</p></div></div>
+  <div class="timeline"><div><time>2026-11-05</time><p><b>四阶段优化 · 手动 PE 配置历史版本</b><br>测量源码 508bb2b7，编译器 27e77de18；493,920 个时序 case 完成，峰值为 BS128：1,195.7 tokens/s/card。<a href="versions/20261105-508bb2b7/data/benchmark.json">固定快照</a>。</p></div></div>
+  <div class="timeline"><div><time>2026-11-04</time><p><b>统一本地 Router 与 direct transport · 完整 49 点复测</b><br>测量源码 1648b5c5，编译器 d78b531a；493,920 个时序 case 零失败，峰值 BS32：1,134.6 tokens/s/card，BS128：1,086.6。<a href="versions/20261104-1648b5c5/data/benchmark.json">固定快照</a> · <a href="versions/20261104-1648b5c5/data/flow-comparison.csv">对照 CSV</a>。</p></div></div>
 {{REVISION_TABLE}}
-  <div class="timeline"><div><time>2026-11-03</time><p><b>Routed Up 调度更新 · 49 个 decode step 采样点全部重测</b><br>源码 b6148f98，493,920 个时序 case 零失败，完整 CI 通过。四卡归一化吞吐在本扫描内最高为 BS128：980.4 tokens/s/card，较旧版同档提升 3.93%；H200 同输入数据沿用原测量。<a href="versions/20261103-b6148f98/data/benchmark.json">本轮固定数据快照</a> · <a href="versions/20261103-e93a57a7/data/benchmark.json">旧版 49 点统计</a> · <a href="data/routed-revision.json">同输入 A/B 数据</a>。</p></div></div>
-  <div class="timeline"><div><time>2026-11-03</time><p><b>以 49 点总体对比作为主视图</b><br>移除单点对比区；增加 kernel 介绍、坐标与统计范围说明、侧边导航。指标和原始测量保持不变。</p></div><div><time>2026-11-03</time><p><b>统一排除 step001</b><br>双方全部 batch 采用 49 点统计，重算吞吐和 kernel 曲线。<a href="data/20261102-full56/benchmark.json">原 56 点归档</a>仅用于追溯。</p></div><div><time>2026-11-02</time><p><b>成对输入与 BS128 Routed</b><br>接入 bounded multi-window 与大 batch 静态展开；完成 15 档扫描，H200 使用 EP4 基线。</p></div></div>
-  <details><summary>历史五档 A/B：仅保留优化证据</summary><p class="quality">BS16/24/32/40/48 的旧实验共 3,360 case，各档使用不同 decode step，不能用来选最佳 batch，不参与当前曲线。</p>{{HISTORY_TABLES}}</details>
+  <div class="timeline"><div><time>2026-11-03</time><p><b>Routed Up 调度更新 · 49 点重测与排除 step001</b><br>源码 b6148f98，BS128：980.4 tokens/s/card。<a href="versions/20261103-b6148f98/data/benchmark.json">固定快照</a> · <a href="data/20261102-full56/benchmark.json">原 56 点归档</a>。</p></div></div>
+  <details><summary>历史五档 A/B：仅保留优化证据</summary><p class="quality">BS16/24/32/40/48 的旧实验共 3,360 case，各档使用不同 decode step，不参与当前曲线。</p>{{HISTORY_TABLES}}</details>
 </section>
-<footer class="footer">GLM-5.3-Flash · 持续更新的性能记录。静态 HTML 支持离线阅读；曲线可筛选，PNG / SVG 保留完整序列。每卡 batch 为总 batch ÷ 4，不是专家实际收到的 token 数。</footer>
+<footer class="footer">GLM-5.3-Flash · 持续更新的性能记录。静态 HTML 支持离线阅读；曲线可筛选，PNG / SVG 保留完整序列。横轴 req/card 为每卡均摊请求数（4卡总 BS = 4×req/card，8卡总 BS = 8×req/card），不是单个专家实际收到的 token 数。</footer>
 </main>
 <script type="application/json" id="benchmark-data">{{DATA}}</script>
 </body></html>

@@ -1,0 +1,965 @@
+{
+  "topology": "EP8_TP4_DP8",
+  "cards": 8,
+  "world_size": 32,
+  "experts_per_ep": 36,
+  "experts_per_core": 18,
+  "frequency_mhz": 400,
+  "layers": 42,
+  "waves": [
+    "w0",
+    "w1",
+    "w2a",
+    "w2b"
+  ],
+  "pairs": 21,
+  "pairs_frozen_le16": 21,
+  "pairs_b1_gt16": 21,
+  "pair_list": [
+    {
+      "group": "train00+train01",
+      "step": 17
+    },
+    {
+      "group": "validation00+validation01",
+      "step": 49
+    },
+    {
+      "group": "test00+test01",
+      "step": 81
+    },
+    {
+      "group": "train00+train01",
+      "step": 49
+    },
+    {
+      "group": "train00+train01",
+      "step": 81
+    },
+    {
+      "group": "validation00+validation01",
+      "step": 17
+    },
+    {
+      "group": "validation00+validation01",
+      "step": 81
+    },
+    {
+      "group": "test00+test01",
+      "step": 17
+    },
+    {
+      "group": "test00+test01",
+      "step": 49
+    },
+    {
+      "group": "train00+train01",
+      "step": 33
+    },
+    {
+      "group": "train00+train01",
+      "step": 65
+    },
+    {
+      "group": "validation00+validation01",
+      "step": 33
+    },
+    {
+      "group": "validation00+validation01",
+      "step": 65
+    },
+    {
+      "group": "test00+test01",
+      "step": 33
+    },
+    {
+      "group": "test00+test01",
+      "step": 65
+    },
+    {
+      "group": "train00+train01",
+      "step": 97
+    },
+    {
+      "group": "train00+train01",
+      "step": 113
+    },
+    {
+      "group": "validation00+validation01",
+      "step": 97
+    },
+    {
+      "group": "validation00+validation01",
+      "step": 113
+    },
+    {
+      "group": "test00+test01",
+      "step": 97
+    },
+    {
+      "group": "test00+test01",
+      "step": 113
+    }
+  ],
+  "frozen_point_list": [
+    {
+      "group": "train00+train01",
+      "step": 17
+    },
+    {
+      "group": "validation00+validation01",
+      "step": 49
+    },
+    {
+      "group": "test00+test01",
+      "step": 81
+    },
+    {
+      "group": "train00+train01",
+      "step": 49
+    },
+    {
+      "group": "train00+train01",
+      "step": 81
+    },
+    {
+      "group": "validation00+validation01",
+      "step": 17
+    },
+    {
+      "group": "validation00+validation01",
+      "step": 81
+    },
+    {
+      "group": "test00+test01",
+      "step": 17
+    },
+    {
+      "group": "test00+test01",
+      "step": 49
+    },
+    {
+      "group": "train00+train01",
+      "step": 33
+    },
+    {
+      "group": "train00+train01",
+      "step": 65
+    },
+    {
+      "group": "validation00+validation01",
+      "step": 33
+    },
+    {
+      "group": "validation00+validation01",
+      "step": 65
+    },
+    {
+      "group": "test00+test01",
+      "step": 33
+    },
+    {
+      "group": "test00+test01",
+      "step": 65
+    },
+    {
+      "group": "train00+train01",
+      "step": 97
+    },
+    {
+      "group": "train00+train01",
+      "step": 113
+    },
+    {
+      "group": "validation00+validation01",
+      "step": 97
+    },
+    {
+      "group": "validation00+validation01",
+      "step": 113
+    },
+    {
+      "group": "test00+test01",
+      "step": 97
+    },
+    {
+      "group": "test00+test01",
+      "step": 113
+    }
+  ],
+  "cases": 423360,
+  "shards": 5376,
+  "measurement_mode": "timing_only",
+  "router_cache_verified": true,
+  "flow": "owner_router_shared_dp32_fp8_transport",
+  "shared_layout": "dp32",
+  "source_commit": "f510d6d2a+ep8-v7-local",
+  "sglang_commit": "5399ace6d3c726d38f135d628eedd9950b58d56e",
+  "tools": {
+    "ZEUS_COMPILER": "0a14b31c47be9578cb570044a85406b33a896da26dd9c00fe769b0d3817a79c9",
+    "TRITON_SHARED_OPT_PATH": "ed44e7ee93d74aeb327070048b33e1b359b191452059a8b78a54ce52c006757e",
+    "ZEUS3_CPP_SIMULATOR": "b6623d09d3fa0a5c03af766bcbcd33d6c8289ca2244c743ff7c6e2fefafaec78"
+  },
+  "host_seconds": 17374.82,
+  "stage1_seconds": 3923.11,
+  "stage2_seconds": 13451.68,
+  "workers_stage1": 96,
+  "workers_stage2": 128,
+  "qualification": {
+    "passed": true,
+    "cases_per_mode": 60,
+    "req_per_card": [
+      4,
+      6,
+      8,
+      10,
+      12,
+      14,
+      16,
+      18,
+      20,
+      22,
+      24,
+      26,
+      28,
+      30,
+      32
+    ],
+    "layer_ranks": [
+      [
+        34,
+        6
+      ],
+      [
+        44,
+        31
+      ],
+      [
+        3,
+        0
+      ],
+      [
+        33,
+        21
+      ]
+    ],
+    "full_vs_uncached_timing": [
+      {
+        "layer": 34,
+        "rank": 6,
+        "full_cases": 15,
+        "timing_cases": 15,
+        "equal_core_cycles": 1002,
+        "total_core_cycles": 1004,
+        "identical_binaries": 44,
+        "identical_cache_binaries": 0,
+        "analytic_exceptions": 4,
+        "shared_analytic_exceptions": 0,
+        "stage_cycle_differences": [],
+        "noncritical_router_differences_count": 1,
+        "noncritical_router_differences_sample": [
+          {
+            "case": [
+              "train00+train01",
+              17,
+              34,
+              6,
+              12
+            ],
+            "owner": 5,
+            "full": 8630,
+            "timing": 8664,
+            "full_cores": {
+              "0": 8302,
+              "1": 8630
+            },
+            "timing_cores": {
+              "0": 8302,
+              "1": 8664
+            }
+          }
+        ],
+        "passed": true
+      },
+      {
+        "layer": 44,
+        "rank": 31,
+        "full_cases": 15,
+        "timing_cases": 15,
+        "equal_core_cycles": 1004,
+        "total_core_cycles": 1004,
+        "identical_binaries": 44,
+        "identical_cache_binaries": 0,
+        "analytic_exceptions": 15,
+        "shared_analytic_exceptions": 1,
+        "stage_cycle_differences": [],
+        "noncritical_router_differences_count": 0,
+        "noncritical_router_differences_sample": [],
+        "passed": true
+      },
+      {
+        "layer": 3,
+        "rank": 0,
+        "full_cases": 15,
+        "timing_cases": 15,
+        "equal_core_cycles": 1002,
+        "total_core_cycles": 1004,
+        "identical_binaries": 44,
+        "identical_cache_binaries": 0,
+        "analytic_exceptions": 0,
+        "shared_analytic_exceptions": 0,
+        "stage_cycle_differences": [],
+        "noncritical_router_differences_count": 1,
+        "noncritical_router_differences_sample": [
+          {
+            "case": [
+              "train00+train01",
+              17,
+              3,
+              0,
+              12
+            ],
+            "owner": 5,
+            "full": 8630,
+            "timing": 8664,
+            "full_cores": {
+              "0": 8302,
+              "1": 8630
+            },
+            "timing_cores": {
+              "0": 8302,
+              "1": 8664
+            }
+          }
+        ],
+        "passed": true
+      },
+      {
+        "layer": 33,
+        "rank": 21,
+        "full_cases": 15,
+        "timing_cases": 15,
+        "equal_core_cycles": 1002,
+        "total_core_cycles": 1004,
+        "identical_binaries": 44,
+        "identical_cache_binaries": 0,
+        "analytic_exceptions": 0,
+        "shared_analytic_exceptions": 0,
+        "stage_cycle_differences": [],
+        "noncritical_router_differences_count": 1,
+        "noncritical_router_differences_sample": [
+          {
+            "case": [
+              "train00+train01",
+              17,
+              33,
+              21,
+              12
+            ],
+            "owner": 5,
+            "full": 8630,
+            "timing": 8664,
+            "full_cores": {
+              "0": 8302,
+              "1": 8630
+            },
+            "timing_cores": {
+              "0": 8302,
+              "1": 8664
+            }
+          }
+        ],
+        "passed": true
+      }
+    ],
+    "full_vs_cached_timing": [
+      {
+        "layer": 34,
+        "rank": 6,
+        "full_cases": 15,
+        "timing_cases": 15,
+        "equal_core_cycles": 1002,
+        "total_core_cycles": 1004,
+        "identical_binaries": 30,
+        "identical_cache_binaries": 14,
+        "analytic_exceptions": 4,
+        "shared_analytic_exceptions": 0,
+        "stage_cycle_differences": [],
+        "noncritical_router_differences_count": 1,
+        "noncritical_router_differences_sample": [
+          {
+            "case": [
+              "train00+train01",
+              17,
+              34,
+              6,
+              12
+            ],
+            "owner": 5,
+            "full": 8630,
+            "timing": 8664,
+            "full_cores": {
+              "0": 8302,
+              "1": 8630
+            },
+            "timing_cores": {
+              "0": 8302,
+              "1": 8664
+            }
+          }
+        ],
+        "passed": true
+      },
+      {
+        "layer": 44,
+        "rank": 31,
+        "full_cases": 15,
+        "timing_cases": 15,
+        "equal_core_cycles": 1004,
+        "total_core_cycles": 1004,
+        "identical_binaries": 30,
+        "identical_cache_binaries": 14,
+        "analytic_exceptions": 15,
+        "shared_analytic_exceptions": 1,
+        "stage_cycle_differences": [],
+        "noncritical_router_differences_count": 0,
+        "noncritical_router_differences_sample": [],
+        "passed": true
+      },
+      {
+        "layer": 3,
+        "rank": 0,
+        "full_cases": 15,
+        "timing_cases": 15,
+        "equal_core_cycles": 1002,
+        "total_core_cycles": 1004,
+        "identical_binaries": 30,
+        "identical_cache_binaries": 14,
+        "analytic_exceptions": 0,
+        "shared_analytic_exceptions": 0,
+        "stage_cycle_differences": [],
+        "noncritical_router_differences_count": 1,
+        "noncritical_router_differences_sample": [
+          {
+            "case": [
+              "train00+train01",
+              17,
+              3,
+              0,
+              12
+            ],
+            "owner": 5,
+            "full": 8630,
+            "timing": 8664,
+            "full_cores": {
+              "0": 8302,
+              "1": 8630
+            },
+            "timing_cores": {
+              "0": 8302,
+              "1": 8664
+            }
+          }
+        ],
+        "passed": true
+      },
+      {
+        "layer": 33,
+        "rank": 21,
+        "full_cases": 15,
+        "timing_cases": 15,
+        "equal_core_cycles": 1002,
+        "total_core_cycles": 1004,
+        "identical_binaries": 30,
+        "identical_cache_binaries": 14,
+        "analytic_exceptions": 0,
+        "shared_analytic_exceptions": 0,
+        "stage_cycle_differences": [],
+        "noncritical_router_differences_count": 1,
+        "noncritical_router_differences_sample": [
+          {
+            "case": [
+              "train00+train01",
+              17,
+              33,
+              21,
+              12
+            ],
+            "owner": 5,
+            "full": 8630,
+            "timing": 8664,
+            "full_cores": {
+              "0": 8302,
+              "1": 8630
+            },
+            "timing_cores": {
+              "0": 8302,
+              "1": 8664
+            }
+          }
+        ],
+        "passed": true
+      }
+    ],
+    "total_full_cases": 60,
+    "total_analytic_exceptions": 19,
+    "total_shared_analytic_exceptions": 1,
+    "total_identical_binaries_uncached": 176,
+    "total_identical_binaries_cached": 120,
+    "total_identical_router_cache_binaries": 56,
+    "total_stage_cycle_diffs_uncached": 0,
+    "total_stage_cycle_diffs_cached": 0
+  },
+  "rows": [
+    {
+      "req_per_card": 4,
+      "batch_size": 32,
+      "batch_per_card": 4,
+      "data_regime": "frozen_bs128",
+      "points": 21,
+      "cycles": 2017750.5238095238,
+      "milliseconds": 5.044376309523809,
+      "tokens_s_card": 792.9622523299815,
+      "min_tokens_s_card": 766.2523316818999,
+      "p10_tokens_s_card": 773.7243220240629,
+      "p50_tokens_s_card": 797.0366178548157,
+      "p90_tokens_s_card": 805.287112537364,
+      "max_tokens_s_card": 811.492354727653,
+      "stages": {
+        "router_shared": 327978.0,
+        "routed": 1266665.0,
+        "reduce": 435487.71428571426
+      },
+      "stage_rates": {
+        "router_shared": 4878.375988633384,
+        "routed": 1263.1595567888905,
+        "reduce": 3674.041649198567
+      },
+      "stage_layer_us": {
+        "router_shared": 19.5225,
+        "routed": 75.39672619047619,
+        "reduce": 25.921887755102038
+      }
+    },
+    {
+      "req_per_card": 6,
+      "batch_size": 48,
+      "batch_per_card": 6,
+      "data_regime": "frozen_bs128",
+      "points": 21,
+      "cycles": 2466899.523809524,
+      "milliseconds": 6.16724880952381,
+      "tokens_s_card": 972.8811314916411,
+      "min_tokens_s_card": 906.1726213535047,
+      "p10_tokens_s_card": 934.0560332430542,
+      "p50_tokens_s_card": 985.3689139099603,
+      "p90_tokens_s_card": 991.9601628798588,
+      "max_tokens_s_card": 999.5697685121362,
+      "stages": {
+        "router_shared": 327054.0,
+        "routed": 1558190.1904761905,
+        "reduce": 597347.8571428572
+      },
+      "stage_rates": {
+        "router_shared": 7338.237722211011,
+        "routed": 1540.2484335153902,
+        "reduce": 4017.7594533933925
+      },
+      "stage_layer_us": {
+        "router_shared": 19.4675,
+        "routed": 92.74941609977324,
+        "reduce": 35.55642006802721
+      }
+    },
+    {
+      "req_per_card": 8,
+      "batch_size": 64,
+      "batch_per_card": 8,
+      "data_regime": "frozen_bs128",
+      "points": 21,
+      "cycles": 2885824.095238095,
+      "milliseconds": 7.214560238095238,
+      "tokens_s_card": 1108.8686955245564,
+      "min_tokens_s_card": 1036.2912431770746,
+      "p10_tokens_s_card": 1066.2828048569181,
+      "p50_tokens_s_card": 1116.0235522820415,
+      "p90_tokens_s_card": 1137.7620008113665,
+      "max_tokens_s_card": 1148.0450765548746,
+      "stages": {
+        "router_shared": 327054.0,
+        "routed": 1836970.8095238095,
+        "reduce": 736228.6666666666
+      },
+      "stage_rates": {
+        "router_shared": 9784.316962948014,
+        "routed": 1741.9982851167479,
+        "reduce": 4346.475687354382
+      },
+      "stage_layer_us": {
+        "router_shared": 19.4675,
+        "routed": 109.34350056689341,
+        "reduce": 43.82313492063492
+      }
+    },
+    {
+      "req_per_card": 10,
+      "batch_size": 80,
+      "batch_per_card": 10,
+      "data_regime": "frozen_bs128",
+      "points": 21,
+      "cycles": 3377463.3333333335,
+      "milliseconds": 8.443658333333333,
+      "tokens_s_card": 1184.3207772302487,
+      "min_tokens_s_card": 1101.5241790064913,
+      "p10_tokens_s_card": 1122.6771809126917,
+      "p50_tokens_s_card": 1203.001368113306,
+      "p90_tokens_s_card": 1216.2594427342485,
+      "max_tokens_s_card": 1228.038074092449,
+      "stages": {
+        "router_shared": 363888.0,
+        "routed": 2103634.8571428573,
+        "reduce": 930049.0952380953
+      },
+      "stage_rates": {
+        "router_shared": 10992.393263861408,
+        "routed": 1901.470678914673,
+        "reduce": 4300.848224550972
+      },
+      "stage_layer_us": {
+        "router_shared": 21.66,
+        "routed": 125.2163605442177,
+        "reduce": 55.36006519274377
+      }
+    },
+    {
+      "req_per_card": 12,
+      "batch_size": 96,
+      "batch_per_card": 12,
+      "data_regime": "frozen_bs128",
+      "points": 21,
+      "cycles": 3768325.0,
+      "milliseconds": 9.4208125,
+      "tokens_s_card": 1273.7754838024853,
+      "min_tokens_s_card": 1174.0583012892873,
+      "p10_tokens_s_card": 1191.9297417013754,
+      "p50_tokens_s_card": 1292.2470560996753,
+      "p90_tokens_s_card": 1321.4236357539796,
+      "max_tokens_s_card": 1326.8461613096636,
+      "stages": {
+        "router_shared": 363888.0,
+        "routed": 2350712.8095238097,
+        "reduce": 1072840.761904762
+      },
+      "stage_rates": {
+        "router_shared": 13190.871916633689,
+        "routed": 2041.933825583887,
+        "reduce": 4474.102933484648
+      },
+      "stage_layer_us": {
+        "router_shared": 21.66,
+        "routed": 139.9233815192744,
+        "reduce": 63.85956916099774
+      }
+    },
+    {
+      "req_per_card": 14,
+      "batch_size": 112,
+      "batch_per_card": 14,
+      "data_regime": "frozen_bs128",
+      "points": 21,
+      "cycles": 4195496.857142857,
+      "milliseconds": 10.488742142857143,
+      "tokens_s_card": 1334.7644368904646,
+      "min_tokens_s_card": 1226.4711905202537,
+      "p10_tokens_s_card": 1242.0313156017098,
+      "p50_tokens_s_card": 1359.9858172907625,
+      "p90_tokens_s_card": 1384.8175527603123,
+      "max_tokens_s_card": 1396.0380440310398,
+      "stages": {
+        "router_shared": 411138.0,
+        "routed": 2626400.238095238,
+        "reduce": 1173836.2857142857
+      },
+      "stage_rates": {
+        "router_shared": 13620.730752204856,
+        "routed": 2132.1959687535386,
+        "reduce": 4770.682307364838
+      },
+      "stage_layer_us": {
+        "router_shared": 24.4725,
+        "routed": 156.3333475056689,
+        "reduce": 69.8712074829932
+      }
+    },
+    {
+      "req_per_card": 16,
+      "batch_size": 128,
+      "batch_per_card": 16,
+      "data_regime": "frozen_bs128",
+      "points": 21,
+      "cycles": 4560101.047619048,
+      "milliseconds": 11.400252619047619,
+      "tokens_s_card": 1403.4776714743225,
+      "min_tokens_s_card": 1275.8094761944915,
+      "p10_tokens_s_card": 1294.8983231673699,
+      "p50_tokens_s_card": 1431.0706913144743,
+      "p90_tokens_s_card": 1459.696857455128,
+      "max_tokens_s_card": 1471.4006837874865,
+      "stages": {
+        "router_shared": 411138.0,
+        "routed": 2873676.0,
+        "reduce": 1293319.238095238
+      },
+      "stage_rates": {
+        "router_shared": 15566.549431091264,
+        "routed": 2227.1125902850563,
+        "reduce": 4948.507538962869
+      },
+      "stage_layer_us": {
+        "router_shared": 24.4725,
+        "routed": 171.05214285714285,
+        "reduce": 76.9832879818594
+      }
+    },
+    {
+      "req_per_card": 18,
+      "batch_size": 144,
+      "batch_per_card": 18,
+      "data_regime": "b1_paired_bs256",
+      "points": 21,
+      "cycles": 5167514.761904762,
+      "milliseconds": 12.918786904761905,
+      "tokens_s_card": 1393.3196772032165,
+      "min_tokens_s_card": 1268.5733676764335,
+      "p10_tokens_s_card": 1283.7263437762094,
+      "p50_tokens_s_card": 1422.391644871478,
+      "p90_tokens_s_card": 1441.2270607194966,
+      "max_tokens_s_card": 1455.1148600977797,
+      "stages": {
+        "router_shared": 510090.0,
+        "routed": 3165344.6666666665,
+        "reduce": 1518600.9523809524
+      },
+      "stage_rates": {
+        "router_shared": 14115.156148914897,
+        "routed": 2274.6338102833247,
+        "reduce": 4741.206034877967
+      },
+      "stage_layer_us": {
+        "router_shared": 30.3625,
+        "routed": 188.413373015873,
+        "reduce": 90.39291383219955
+      }
+    },
+    {
+      "req_per_card": 20,
+      "batch_size": 160,
+      "batch_per_card": 20,
+      "data_regime": "b1_paired_bs256",
+      "points": 21,
+      "cycles": 5506687.19047619,
+      "milliseconds": 13.766717976190476,
+      "tokens_s_card": 1452.7790890021847,
+      "min_tokens_s_card": 1311.548297520141,
+      "p10_tokens_s_card": 1330.9449526158642,
+      "p50_tokens_s_card": 1487.1112993133079,
+      "p90_tokens_s_card": 1514.3822777899559,
+      "max_tokens_s_card": 1522.964206153004,
+      "stages": {
+        "router_shared": 510090.0,
+        "routed": 3402649.5714285714,
+        "reduce": 1613957.761904762
+      },
+      "stage_rates": {
+        "router_shared": 15683.506832127663,
+        "routed": 2351.1089908213125,
+        "reduce": 4956.759209459456
+      },
+      "stage_layer_us": {
+        "router_shared": 30.3625,
+        "routed": 202.53866496598638,
+        "reduce": 96.06891439909298
+      }
+    },
+    {
+      "req_per_card": 22,
+      "batch_size": 176,
+      "batch_per_card": 22,
+      "data_regime": "b1_paired_bs256",
+      "points": 21,
+      "cycles": 5988395.571428572,
+      "milliseconds": 14.97098892857143,
+      "tokens_s_card": 1469.5088016539798,
+      "min_tokens_s_card": 1321.247323535784,
+      "p10_tokens_s_card": 1336.553008527664,
+      "p50_tokens_s_card": 1501.2371558925606,
+      "p90_tokens_s_card": 1527.8862683131492,
+      "max_tokens_s_card": 1546.5082479854093,
+      "stages": {
+        "router_shared": 580356.0,
+        "routed": 3667045.619047619,
+        "reduce": 1766287.2857142857
+      },
+      "stage_rates": {
+        "router_shared": 15163.106782733357,
+        "routed": 2399.7519840741656,
+        "reduce": 4982.201973129917
+      },
+      "stage_layer_us": {
+        "router_shared": 34.545,
+        "routed": 218.27652494331065,
+        "reduce": 105.13614795918367
+      }
+    },
+    {
+      "req_per_card": 24,
+      "batch_size": 192,
+      "batch_per_card": 24,
+      "data_regime": "b1_paired_bs256",
+      "points": 21,
+      "cycles": 6379803.047619048,
+      "milliseconds": 15.94950761904762,
+      "tokens_s_card": 1504.748646368125,
+      "min_tokens_s_card": 1353.7999684395381,
+      "p10_tokens_s_card": 1361.0540342704899,
+      "p50_tokens_s_card": 1546.589809745288,
+      "p90_tokens_s_card": 1564.7628447062525,
+      "max_tokens_s_card": 1581.408956309624,
+      "stages": {
+        "router_shared": 580356.0,
+        "routed": 3924319.1904761903,
+        "reduce": 1895711.1904761905
+      },
+      "stage_rates": {
+        "router_shared": 16541.571035709116,
+        "routed": 2446.2841919938483,
+        "reduce": 5064.0625261005825
+      },
+      "stage_layer_us": {
+        "router_shared": 34.545,
+        "routed": 233.59042800453514,
+        "reduce": 112.83995181405896
+      }
+    },
+    {
+      "req_per_card": 26,
+      "batch_size": 208,
+      "batch_per_card": 26,
+      "data_regime": "b1_paired_bs256",
+      "points": 21,
+      "cycles": 7011345.428571428,
+      "milliseconds": 17.52836357142857,
+      "tokens_s_card": 1483.3101729119935,
+      "min_tokens_s_card": 1338.5852209637376,
+      "p10_tokens_s_card": 1340.0802940033082,
+      "p50_tokens_s_card": 1521.8693355181913,
+      "p90_tokens_s_card": 1537.6283531571576,
+      "max_tokens_s_card": 1561.8903558977431,
+      "stages": {
+        "router_shared": 694092.0,
+        "routed": 4261138.952380952,
+        "reduce": 2078959.7142857143
+      },
+      "stage_rates": {
+        "router_shared": 14983.604478945153,
+        "routed": 2440.6620192915557,
+        "reduce": 5002.501938125923
+      },
+      "stage_layer_us": {
+        "router_shared": 41.315,
+        "routed": 253.63922335600907,
+        "reduce": 123.74760204081633
+      }
+    },
+    {
+      "req_per_card": 28,
+      "batch_size": 224,
+      "batch_per_card": 28,
+      "data_regime": "b1_paired_bs256",
+      "points": 21,
+      "cycles": 7365944.380952381,
+      "milliseconds": 18.41486095238095,
+      "tokens_s_card": 1520.5110737683706,
+      "min_tokens_s_card": 1366.971741398727,
+      "p10_tokens_s_card": 1373.3290907273924,
+      "p50_tokens_s_card": 1562.87458405907,
+      "p90_tokens_s_card": 1577.4985605325635,
+      "max_tokens_s_card": 1600.8267126523197,
+      "stages": {
+        "router_shared": 694092.0,
+        "routed": 4496718.428571428,
+        "reduce": 2201600.9523809524
+      },
+      "stage_rates": {
+        "router_shared": 16136.189438864012,
+        "routed": 2490.7052060091187,
+        "reduce": 5087.2071016719
+      },
+      "stage_layer_us": {
+        "router_shared": 41.315,
+        "routed": 267.6618112244898,
+        "reduce": 131.04767573696145
+      }
+    },
+    {
+      "req_per_card": 30,
+      "batch_size": 240,
+      "batch_per_card": 30,
+      "data_regime": "b1_paired_bs256",
+      "points": 21,
+      "cycles": 7686583.714285715,
+      "milliseconds": 19.216459285714286,
+      "tokens_s_card": 1561.161687174198,
+      "min_tokens_s_card": 1396.0410138235982,
+      "p10_tokens_s_card": 1404.9483921477902,
+      "p50_tokens_s_card": 1605.8790160190447,
+      "p90_tokens_s_card": 1627.812588851437,
+      "max_tokens_s_card": 1641.8622329818927,
+      "stages": {
+        "router_shared": 731514.0,
+        "routed": 4679474.80952381,
+        "reduce": 2305494.1904761903
+      },
+      "stage_rates": {
+        "router_shared": 16404.33402504942,
+        "routed": 2564.3903404666767,
+        "reduce": 5204.957813197287
+      },
+      "stage_layer_us": {
+        "router_shared": 43.5425,
+        "routed": 278.5401672335601,
+        "reduce": 137.23179705215418
+      }
+    },
+    {
+      "req_per_card": 32,
+      "batch_size": 256,
+      "batch_per_card": 32,
+      "data_regime": "b1_paired_bs256",
+      "points": 21,
+      "cycles": 8067993.714285715,
+      "milliseconds": 20.16998428571429,
+      "tokens_s_card": 1586.515861723527,
+      "min_tokens_s_card": 1413.3523370332985,
+      "p10_tokens_s_card": 1429.715360426216,
+      "p50_tokens_s_card": 1633.9251886928291,
+      "p90_tokens_s_card": 1655.8861578266494,
+      "max_tokens_s_card": 1667.4067955424484,
+      "stages": {
+        "router_shared": 731514.0,
+        "routed": 4933485.714285715,
+        "reduce": 2430689.619047619
+      },
+      "stage_rates": {
+        "router_shared": 17497.956293386047,
+        "routed": 2594.5144551519643,
+        "reduce": 5265.99525488377
+      },
+      "stage_layer_us": {
+        "router_shared": 43.5425,
+        "routed": 293.65986394557825,
+        "reduce": 144.6839058956916
+      }
+    }
+  ]
+}

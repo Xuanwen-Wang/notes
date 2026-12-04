@@ -166,3 +166,24 @@ Core 0 Shared 绑定、静态拆相与 `ring4` 3-token 预取，并完成 `origi
 扫描峰值 BS128 达到 `1,738.5 tokens/s/card`（全 15 档超越 4× H200：`2.20× → 1.06×`），
 Reduce 单阶段提升 `+16.97%～+30.70%`（`4,581.9 → 6,149.0 tokens/s/card`），60 项 `mode=full`
 数值资格与 H200 隔离环境全部契约及 `STREAM_DP16` 单测均通过。
+
+2026-12-04 原地升级为 **同 `req/card`（4–32，步长 2）4卡 Zeus EP4 vs 8卡 Zeus EP8 vs 4卡 H200 对比报告**，
+并将通用交互图表、比值柱图、数据口径分界线、表格与静态 PNG/SVG 导出脚本抽离至共享库
+[`scripts/benchmark_report/`](../../scripts/benchmark_report/README.md) 以便后续会话高频改动复用：
+
+- 4卡 Zeus EP4（DP16，49 点，BS16–128）与 4卡 H200 EP4（49 点参考）保留原公开数据；
+- 新增 8卡 Zeus EP8（DP32，36 专家/EP、18 专家/core 奇偶均分、无 EPLB）全部 **21 对不重叠跨划分采样**公开数据
+  （`train00+01` / `validation00+01` / `test00+01` × 7 个保留 decode 步，共 **423,360** 个 SHA256 校验时序 case，5,376 Stage-2 shard 零失败），
+  保存于 `data/ep8-b1-21-{summary.json,paired.csv,stages.csv}`：
+  - `R ≤ 16`（8卡 BS32–128）100% 复用首组原冻结 BS128；`R ≥ 18`（8卡 BS144–256）采用同一 decode 步互不重叠双组真实捕获拼接；
+  - 扫描峰值 R=32（8卡 BS256）达 **`1,586.5 tokens/s/card`**（P10–P90：`1,429.7–1,655.9`，全 15 档为同 21 点 4卡 EP4 的 `0.890×～0.951×`，R=32 达 `0.912×`，且 R=4–30 14/15 档超越 4卡 H200）；
+  - 验证门禁：全新隔离 JIT cache 下完成 `144/144` 项 GLM53 MoE 单元测试、60 项 `mode=full` 端到端数值/Graph 资格（0 阶段差异，176 + 120+56 二进制一致）及 4卡 EP4 三节点全 15 档抽检（`L34/rk6`、`L03/rk0` 15/15 档提速；重路由 `L44/rk1` 14/15 档快于 PR #824，仅 BS32 `+1.92%`）。
+- 重建流程（`TASK_TMP` 指向有足够空间的本地临时目录）：
+  ```bash
+  MPLCONFIGDIR="$TASK_TMP/matplotlib" python3 models/glm53-flash/scripts/build.py
+  python3 scripts/build_index.py
+  python3 -m unittest discover -s scripts -p 'test_*.py' -v
+  python3 -m unittest discover -s models/glm53-flash/scripts -p 'test_*.py' -v
+  python3 scripts/build_site.py
+  git diff --check
+  ```
